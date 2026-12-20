@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AegisRust v0.3.0 — Project Exam Presentation (14 Slides)</title>
+  <title>AegisRust v0.3.0 — ESD Project Presentation (16 Slides)</title>
   <style>
     :root {
       --bg: #000000;
@@ -271,60 +271,61 @@
   <div class="stage">
 
     <!-- SLIDE 1 -->
-    <section class="slide active" data-notes="Welcome examiners. Today I am presenting AegisRust v0.3.0, an ultra-low-RAM cross-platform endpoint security suite written completely in Rust with zero ElectronJS and zero WebView overhead.">
+    <section class="slide active" data-notes="ESD presentation intro. Domain: Cybersecurity &amp; Systems Engineering. Live demo will be shown directly on personal laptop using AegisRust v0.3.0.">
       <div class="accent-bar"></div>
       <img src="../assets/banner.jpg" alt="AegisRust Banner" class="banner-hero" />
       <div class="hero-bar">
         <div>
-          <div style="font-size:26px;font-weight:900;">AegisRust v0.3.0 — Project Examination Presentation</div>
+          <div style="font-size:26px;font-weight:900;">AegisRust v0.3.0 — ESD Project Presentation</div>
           <div style="font-size:14px;color:var(--muted);margin-top:6px;">Ultra-Low-RAM, Cross-Platform Rust Antivirus, Behavioral EDR, Outbound Firewall &amp; Gemini AI Assistant</div>
-          <div class="mono" style="font-size:12px;color:var(--green);font-weight:700;margin-top:8px;">Zero ElectronJS  •  Zero WebView  •  11-Crate Cargo Workspace  •  MIT OR Apache-2.0</div>
+          <div class="mono" style="font-size:12px;color:var(--green);font-weight:700;margin-top:8px;">ESD Domain: Cybersecurity &amp; Systems Engineering  •  Zero ElectronJS  •  MIT OR Apache-2.0</div>
+          <div class="mono" style="font-size:11px;color:var(--yellow);margin-top:5px;">Problem Definition  •  System Description  •  System Design  •  Feasibility Study  •  SWOT Analysis</div>
         </div>
         <div class="badge-box">
           <div style="font-size:18px;">PURE RUST</div>
           <div style="font-size:11px;margin-top:4px;">32 / 32 TESTS PASSING</div>
         </div>
       </div>
-      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--yellow);">01 / 14</span></div>
+      <div class="footer"><span>AegisRust v0.3.0  •  ESD Project Deck</span><span class="mono" style="color:var(--yellow);">01 / 16</span></div>
     </section>
 
     <!-- SLIDE 2 -->
-    <section class="slide" data-notes="Explain why 4 GB RAM laptops struggle under traditional security suites and how AegisRust combines Defender/Quick Heal parity with an adversarial hacker-first detection mindset.">
+    <section class="slide" data-notes="ESD Section 1 — Problem Definition: define the exact gap (high RAM footprint + hash-only detection + poor usability on 4 GB laptops) and concrete attacker techniques addressed.">
       <div class="accent-bar"></div>
       <div>
-        <div class="kicker">01 • Problem Statement</div>
-        <h1 class="slide-title">Why Lightweight, Adversarial-Aware Security Matters</h1>
+        <div class="kicker">01 • ESD: Problem Definition</div>
+        <h1 class="slide-title">Problem Definition: Why Lightweight, Adversarial Security Matters</h1>
       </div>
       <div class="body">
         <div class="col card red">
-          <div class="card-title red">The Problem With Existing Tools</div>
+          <div class="card-title red">Core Problem Statement</div>
           <ul class="pts red">
-            <li><b>Heavy RAM Footprint:</b> Commercial AV suites &amp; ElectronJS dashboards often consume 200–500 MB+ idle RAM, causing severe swapping on 4 GB student/budget laptops.</li>
+            <li><b>Excessive RAM Overhead:</b> Commercial AV suites &amp; ElectronJS security apps often consume 200–500 MB+ idle RAM, causing severe swapping on 4 GB student &amp; budget laptops.</li>
             <li><b>Hash-Only Blindness:</b> Basic scanners only match static file hashes—missing packed binaries, Office macros, LOLBins, reverse shells, and ransomware bursts.</li>
-            <li><b>Opaque Decisions:</b> Alerts show cryptic threat codes without plain-English explanations or safe one-click remediation.</li>
+            <li><b>Opaque Threat Alerts:</b> Alerts show cryptic threat codes without plain-English risk explanations or clear one-click remediation.</li>
             <li><b>Fragmented Utilities:</b> Users juggle separate apps for scanning, port monitoring, startup auditing, quarantine, and temp/cache cleanup.</li>
           </ul>
         </div>
         <div class="col card green">
-          <div class="card-title green">Real-World Threats Targeted</div>
+          <div class="card-title green">Attack Vectors Addressed</div>
           <ul class="pts green">
-            <li><b>Recon &amp; Port Scanning:</b> Nmap / Masscan rapid probing detected via bounded ring-buffer velocity tracking.</li>
+            <li><b>Recon &amp; Port Scanning:</b> Nmap / Masscan rapid probing tracked via bounded ring-buffer velocity detection.</li>
             <li><b>Reverse Shells &amp; C2:</b> Suspicious outbound ports (4444, 5555, 6667, 8443, 31337) mapped to owning PID &amp; executable path.</li>
-            <li><b>LOLBin &amp; Script Abuse:</b> PowerShell <code>-enc</code>, <code>certutil -urlcache</code>, <code>mshta</code>, <code>curl | sh</code> &amp; suspicious parent-child spawns (Office → PowerShell).</li>
+            <li><b>LOLBin &amp; Script Abuse:</b> PowerShell <code>-enc</code>, <code>certutil -urlcache</code>, <code>mshta</code>, <code>curl | sh</code> &amp; Office → PowerShell spawn chains.</li>
             <li><b>Ransomware &amp; Persistence:</b> Decoy canary files, high-entropy burst tracking (&gt;7.2 bits/byte), <code>hosts</code>/startup/Registry Run diffs.</li>
             <li><b>Archive Evasion:</b> Nested ZIP / Office VBA macro (<code>vbaProject.bin</code>) inspection with strict zip-bomb limits.</li>
           </ul>
         </div>
       </div>
-      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--yellow);">02 / 14</span></div>
+      <div class="footer"><span>AegisRust v0.3.0  •  ESD Project Deck</span><span class="mono" style="color:var(--yellow);">02 / 16</span></div>
     </section>
 
     <!-- SLIDE 3 -->
-    <section class="slide" data-notes="Highlight concrete measured engineering metrics: 28.4 MB daemon RSS even in debug mode, 5.38 MB standalone Windows exe, 4.72 MB Linux .deb package, and 32/32 passing automated tests.">
+    <section class="slide" data-notes="ESD Section 2 — System Description: explain what the complete system does for end users, its 3 executables (GUI, daemon, CLI), and measured performance metrics.">
       <div class="accent-bar accent-green"></div>
       <div>
-        <div class="kicker green">02 • Project Goals</div>
-        <h1 class="slide-title">Engineering Targets &amp; Measured Results</h1>
+        <div class="kicker green">02 • ESD: System Description</div>
+        <h1 class="slide-title">System Description: Capabilities, Targets &amp; Measured Results</h1>
       </div>
       <div class="body" style="flex-direction:column;">
         <div class="grid-4">
@@ -334,28 +335,28 @@
           <div class="card green"><div class="card-title green">Automated Tests</div><div class="kpi" style="color:var(--green);">32 / 32</div><div style="font-size:12px;color:var(--muted);">21 unit + 11 integration<br/>0 errors • 0 warnings</div></div>
         </div>
         <div class="card" style="flex:1;">
-          <div class="card-title yellow">Strict Design Constraints</div>
+          <div class="card-title yellow">What AegisRust Is (End-to-End System Description)</div>
           <div class="grid-2" style="margin-top:6px;">
             <ul class="pts">
-              <li><b>Zero Heap Bloat:</b> Fixed 64 KiB streaming buffers for SHA-256, entropy &amp; AES-256-GCM encryption—never loads huge files into RAM.</li>
-              <li><b>Memory-Mapped Signatures:</b> <code>MmapHashDb</code> searches sorted 32-byte records directly from OS page cache in O(log N) time.</li>
+              <li><b>Unified Security Suite:</b> Combines real-time file/archive scanning, behavioral EDR, outbound firewall guard, streaming AES-256-GCM quarantine, system cleaner &amp; Gemini AI chat.</li>
+              <li><b>Zero-Bloat Memory Design:</b> 64 KiB streaming buffers + memory-mapped sorted hash DB (O(log N) over OS page cache) keep RAM flat regardless of file size.</li>
             </ul>
             <ul class="pts green">
-              <li><b>Pure Native Stack:</b> Single Rust <code>eframe</code>/<code>egui</code> GUI—no ElectronJS, no Chromium, no Node.js runtime.</li>
-              <li><b>Cross-Platform &amp; Honest:</b> Conditional <code>#[cfg(target_os = "...")]</code> guards for Windows, Linux &amp; macOS; zero fake binaries.</li>
+              <li><b>Pure Native Desktop Stack:</b> Built with Rust <code>eframe</code>/<code>egui</code> + system tray + CLI + authenticated background IPC daemon—zero ElectronJS, zero WebView.</li>
+              <li><b>Cross-Platform Architecture:</b> Conditional <code>#[cfg(target_os = "...")]</code> guards for Windows, Linux &amp; macOS; verified live on Windows x86_64 &amp; WSL Linux x86_64.</li>
             </ul>
           </div>
         </div>
       </div>
-      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--green);">03 / 14</span></div>
+      <div class="footer"><span>AegisRust v0.3.0  •  ESD Project Deck</span><span class="mono" style="color:var(--green);">03 / 16</span></div>
     </section>
 
     <!-- SLIDE 4 -->
-    <section class="slide" data-notes="Walk through the clean 3-tier Cargo workspace architecture: 3 user interfaces on top, 6 focused security engine crates in the middle, and shared aegis-core + dedicated integration suite aegis-tests at the bottom.">
+    <section class="slide" data-notes="ESD Section 3 — System Design: walk through the 3-tier layered architecture separating presentation, domain security engines, and core abstractions + test harness.">
       <div class="accent-bar"></div>
       <div>
-        <div class="kicker">03 • Architecture</div>
-        <h1 class="slide-title">Modular 11-Crate Rust Cargo Workspace</h1>
+        <div class="kicker">03 • ESD: System Design</div>
+        <h1 class="slide-title">System Design: Modular 11-Crate Rust Cargo Workspace</h1>
       </div>
       <div class="body" style="flex-direction:column;">
         <div class="grid-3">
@@ -376,7 +377,7 @@
           <div class="crate" style="flex:1;border-color:var(--green);"><div class="name" style="color:var(--green);">aegis-tests</div><div class="desc">11 Integration &amp; False-Positive Tests (EICAR-in-ZIP, Macros, Ed25519, EDR)</div></div>
         </div>
       </div>
-      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--yellow);">04 / 14</span></div>
+      <div class="footer"><span>AegisRust v0.3.0  •  ESD Project Deck</span><span class="mono" style="color:var(--yellow);">04 / 16</span></div>
     </section>
 
     <!-- SLIDE 5 -->
@@ -408,7 +409,7 @@
           </ul>
         </div>
       </div>
-      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--yellow);">05 / 14</span></div>
+      <div class="footer"><span>AegisRust v0.3.0  •  ESD Project Deck</span><span class="mono" style="color:var(--yellow);">05 / 16</span></div>
     </section>
 
     <!-- SLIDE 6 -->
@@ -439,7 +440,7 @@
           </div>
         </div>
       </div>
-      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--yellow);">06 / 14</span></div>
+      <div class="footer"><span>AegisRust v0.3.0  •  ESD Project Deck</span><span class="mono" style="color:var(--yellow);">06 / 16</span></div>
     </section>
 
     <!-- SLIDE 7 -->
@@ -463,7 +464,7 @@
           </ul>
         </div>
       </div>
-      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--green);">07 / 14</span></div>
+      <div class="footer"><span>AegisRust v0.3.0  •  ESD Project Deck</span><span class="mono" style="color:var(--green);">07 / 16</span></div>
     </section>
 
     <!-- SLIDE 8 -->
@@ -487,7 +488,7 @@
           </ul>
         </div>
       </div>
-      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--yellow);">08 / 14</span></div>
+      <div class="footer"><span>AegisRust v0.3.0  •  ESD Project Deck</span><span class="mono" style="color:var(--yellow);">08 / 16</span></div>
     </section>
 
     <!-- SLIDE 9 -->
@@ -519,7 +520,7 @@
           </ul>
         </div>
       </div>
-      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--yellow);">09 / 14</span></div>
+      <div class="footer"><span>AegisRust v0.3.0  •  ESD Project Deck</span><span class="mono" style="color:var(--yellow);">09 / 16</span></div>
     </section>
 
     <!-- SLIDE 10 -->
@@ -543,7 +544,7 @@
           </ul>
         </div>
       </div>
-      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--green);">10 / 14</span></div>
+      <div class="footer"><span>AegisRust v0.3.0  •  ESD Project Deck</span><span class="mono" style="color:var(--green);">10 / 16</span></div>
     </section>
 
     <!-- SLIDE 11 -->
@@ -566,7 +567,7 @@
           </ul>
         </div>
       </div>
-      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--yellow);">11 / 14</span></div>
+      <div class="footer"><span>AegisRust v0.3.0  •  ESD Project Deck</span><span class="mono" style="color:var(--yellow);">11 / 16</span></div>
     </section>
 
     <!-- SLIDE 12 -->
@@ -589,7 +590,7 @@
           </ul>
         </div>
       </div>
-      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--blue);">12 / 14</span></div>
+      <div class="footer"><span>AegisRust v0.3.0  •  ESD Project Deck</span><span class="mono" style="color:var(--blue);">12 / 16</span></div>
     </section>
 
     <!-- SLIDE 13 -->
@@ -625,15 +626,111 @@
           <div style="font-size:13px;color:var(--muted);line-height:1.45;">All daemon commands require a 64-hex bearer token (<code>IpcRequestEnvelope</code> + constant-time <code>verify_ipc_token</code>) over Windows Named Pipe / Unix Domain Socket. Every change shipped via <b>GitHub Issue → Feature Branch → PR → Squash &amp; Merge → Delete Branch</b> (<code>main</code>-only repo hygiene). Latest release: <b>v0.3.0</b> (SHA-256 verified).</div>
         </div>
       </div>
-      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--green);">13 / 14</span></div>
+      <div class="footer"><span>AegisRust v0.3.0  •  ESD Project Deck</span><span class="mono" style="color:var(--green);">13 / 16</span></div>
     </section>
 
-    <!-- SLIDE 14 -->
-    <section class="slide" data-notes="Close with transparency: examiners appreciate honest engineering scope. Emphasize what works & is verified today vs. kernel-level roadmap items documented in CRITICAL_GAP_ANALYSIS.md, then invite questions.">
+    <!-- SLIDE 14: ESD FEASIBILITY STUDY -->
+    <section class="slide" data-notes="ESD Section 4 — Feasibility Study: cover Technical, Economic, Operational, and Schedule/Legal feasibility—noting zero cost open-source stack and modest future cost for code-signing certificates.">
+      <div class="accent-bar accent-blue"></div>
+      <div>
+        <div class="kicker blue">13 • ESD: Feasibility Study</div>
+        <h1 class="slide-title">Feasibility Study: Technical, Economic, Operational &amp; Schedule</h1>
+      </div>
+      <div class="body" style="flex-direction:column;">
+        <div class="grid-2" style="flex:1;">
+          <div class="card green">
+            <div class="card-title green">Technical Feasibility</div>
+            <ul class="pts green">
+              <li><b>Proven Toolchain:</b> Built with stable Rust 1.100, Cargo, <code>eframe</code>/<code>egui</code>, Tokio, <code>notify</code>, <code>netstat2</code>, <code>sysinfo</code>, <code>aes-gcm</code> &amp; <code>zip</code>—no custom C kernel drivers needed.</li>
+              <li><b>Low Hardware Floor:</b> Runs comfortably on 4 GB RAM laptops (28.4 MB daemon RSS debug; 5.38 MB standalone binary).</li>
+              <li><b>Cross-Platform Ready:</b> Verified live on Windows x86_64 &amp; WSL Ubuntu-24.04 Linux x86_64; macOS guards in place.</li>
+            </ul>
+          </div>
+          <div class="card yellow">
+            <div class="card-title yellow">Economic Feasibility</div>
+            <ul class="pts">
+              <li><b>Zero Licensing Cost:</b> 100% open-source MIT/Apache-2.0 stack—no paid SDKs, no Chromium/Electron fees, no mandatory cloud subscription.</li>
+              <li><b>Free Threat Intel:</b> Supports open <code>abuse.ch</code> feeds (MalwareBazaar, URLhaus, Feodo) &amp; optional free-tier Gemini API key.</li>
+              <li><b>Future Cost Noted:</b> Commercial distribution needs paid Authenticode / Apple Developer signing certs (~$99–$300/yr).</li>
+            </ul>
+          </div>
+          <div class="card blue">
+            <div class="card-title blue">Operational Feasibility</div>
+            <ul class="pts blue">
+              <li><b>Zero Setup Friction:</b> Single portable <code>.exe</code> on Windows (no installer required) and standard <code>.deb</code> on Debian/Ubuntu.</li>
+              <li><b>Simple UX:</b> 8 clear tabs (<code>Ctrl+1..8</code>), plain-English Gemini explanations, safe dry-run cleaner &amp; confirm modals.</li>
+              <li><b>Always-On Tray Model:</b> Autostart (<code>--minimized</code>), 4-state tray badge, Gaming/Silent Mode &amp; 30s auto-block pop-ups.</li>
+            </ul>
+          </div>
+          <div class="card green">
+            <div class="card-title green">Schedule &amp; Legal Feasibility</div>
+            <ul class="pts green">
+              <li><b>Iterative Delivery:</b> Shipped <code>v0.1.0</code> → <code>v0.2.0</code> → <code>v0.2.1</code> → <code>v0.3.0</code> rapidly with automated tests &amp; GitHub Releases.</li>
+              <li><b>Privacy &amp; Safety:</b> On-device scanning by default, no telemetry, user-supplied Gemini key; safe EICAR fixtures only.</li>
+              <li><b>Next Milestones:</b> Daemon-GUI IPC split, DPAPI keyring, signed cloud feeds &amp; 6-target CI release once billing unlocks.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="footer"><span>AegisRust v0.3.0  •  ESD Project Deck</span><span class="mono" style="color:var(--blue);">14 / 16</span></div>
+    </section>
+
+    <!-- SLIDE 15: ESD SWOT ANALYSIS -->
+    <section class="slide" data-notes="ESD Section 5 — SWOT Analysis: balanced, honest engineering view covering internal Strengths &amp; Weaknesses alongside external Opportunities (WESP, fanotify, local LLMs) and Threats (fileless malware, incumbents, SmartScreen).">
       <div class="accent-bar"></div>
       <div>
-        <div class="kicker">13 • Honest Audit &amp; Future Work</div>
-        <h1 class="slide-title">Limitations, Roadmap &amp; Thank You — Q&amp;A</h1>
+        <div class="kicker">14 • ESD: SWOT Analysis</div>
+        <h1 class="slide-title">SWOT Analysis: Strengths, Weaknesses, Opportunities &amp; Threats</h1>
+      </div>
+      <div class="body" style="flex-direction:column;">
+        <div class="grid-2" style="flex:1;">
+          <div class="card green">
+            <div class="card-title green">S — Strengths</div>
+            <ul class="pts green">
+              <li><b>Ultra-Low Footprint:</b> 5.38 MB native <code>.exe</code>, 28.4 MB daemon RSS, zero ElectronJS / WebView bloat.</li>
+              <li><b>Memory Safety:</b> Rust eliminates buffer overflows &amp; use-after-free bugs common in C/C++ AV engines.</li>
+              <li><b>Defense-in-Depth:</b> Hash DB, entropy, ZIP/macro scan, EDR canaries, port/firewall guard, AES-256-GCM vault, cleaner &amp; Gemini AI.</li>
+              <li><b>Quality &amp; Transparency:</b> 32/32 passing tests, token-auth IPC, honest <code>CRITICAL_GAP_ANALYSIS.md</code>.</li>
+            </ul>
+          </div>
+          <div class="card red">
+            <div class="card-title red">W — Weaknesses</div>
+            <ul class="pts red">
+              <li><b>User-Mode Only Today:</b> No kernel Minifilter / <code>fanotify</code> / Endpoint Security pre-execution blocking yet.</li>
+              <li><b>Small Default Corpus:</b> Ships with EICAR + 5 heuristic rules until live feed sync &amp; <code>yara-x</code> are default.</li>
+              <li><b>Unsigned Binaries:</b> Triggers Windows SmartScreen / macOS Gatekeeper warnings without paid signing certs.</li>
+              <li><b>OpenGL GUI RAM:</b> Window uses ~131 MB while open; must finish daemon-GUI IPC split for 28 MB tray-only idle.</li>
+            </ul>
+          </div>
+          <div class="card blue">
+            <div class="card-title blue">O — Opportunities</div>
+            <ul class="pts blue">
+              <li><b>Modern Kernel-Free APIs:</b> Windows 11 Endpoint Security Platform (WESP), WFP, Linux <code>fanotify</code> / eBPF LSM.</li>
+              <li><b>Live Threat Feeds:</b> Automated Ed25519-verified sync from <code>abuse.ch</code> &amp; Neo23x0 YARA rulesets.</li>
+              <li><b>Local Private AI:</b> Plug-in local LLMs (Ollama / llama.cpp) for fully offline plain-English alert explanations.</li>
+              <li><b>Full 6-Target Ecosystem:</b> Windows/Linux/macOS across both x86_64 &amp; ARM64 + campus lab deployment.</li>
+            </ul>
+          </div>
+          <div class="card yellow">
+            <div class="card-title yellow">T — Threats</div>
+            <ul class="pts">
+              <li><b>Sophisticated Evasion:</b> Fileless PowerShell/.NET reflective loaders, AMSI bypasses &amp; BYOVD rootkits.</li>
+              <li><b>Tamper Attacks:</b> Privileged malware trying to kill user-mode daemons without Windows PPL protection.</li>
+              <li><b>False Positives:</b> Packed legitimate installers flagged without Authenticode / code-signature trust.</li>
+              <li><b>Incumbent Competition:</b> Free built-in OS defenders (Windows Defender, Apple XProtect) set a high baseline.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="footer"><span>AegisRust v0.3.0  •  ESD Project Deck</span><span class="mono" style="color:var(--yellow);">15 / 16</span></div>
+    </section>
+
+    <!-- SLIDE 16 -->
+    <section class="slide" data-notes="Thank the ESD examiners and transition to the live laptop demo running target/release/aegisrust.exe (scanning, Network Guard, Cleaner dry-run, System Tray &amp; Gemini AI Assistant).">
+      <div class="accent-bar"></div>
+      <div>
+        <div class="kicker">15 • Roadmap &amp; Conclusion</div>
+        <h1 class="slide-title">Limitations, Future Work &amp; Live Demo — Q&amp;A</h1>
       </div>
       <div class="body" style="flex-direction:column;">
         <div class="grid-2" style="flex:1;">
@@ -658,13 +755,13 @@
         </div>
         <div class="thank-bar">
           <div>
-            <div style="font-size:24px;font-weight:900;">Thank You!  —  Questions &amp; Live Demo</div>
+            <div style="font-size:24px;font-weight:900;">Thank You!  —  Questions &amp; Live Laptop Demo</div>
             <div class="mono" style="font-size:12px;font-weight:700;margin-top:4px;">github.com/parthasdey2304/sentry-vision  •  Latest Release: v0.3.0  •  CRITICAL_GAP_ANALYSIS.md</div>
           </div>
           <img src="../assets/icon.png" alt="AegisRust Icon" style="width:58px;height:58px;border:2px solid #000;" />
         </div>
       </div>
-      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--yellow);">14 / 14</span></div>
+      <div class="footer"><span>AegisRust v0.3.0  •  ESD Project Deck</span><span class="mono" style="color:var(--yellow);">16 / 16</span></div>
     </section>
 
   </div>
@@ -675,7 +772,7 @@
     <div style="display:flex;gap:8px;align-items:center;">
       <button class="btn" id="prevBtn">← Prev</button>
       <button class="btn primary" id="nextBtn">Next →</button>
-      <span class="mono" id="counter" style="font-size:12px;color:var(--yellow);margin-left:8px;">Slide 1 / 14</span>
+      <span class="mono" id="counter" style="font-size:12px;color:var(--yellow);margin-left:8px;">Slide 1 / 16</span>
     </div>
     <div style="display:flex;gap:8px;">
       <button class="btn" id="notesBtn">Speaker Notes (N)</button>
@@ -696,7 +793,7 @@
       slides.forEach((s, i) => s.classList.toggle('active', i === idx));
       counter.textContent = `Slide ${idx + 1} / ${slides.length}`;
       progressBar.style.width = `${((idx + 1) / slides.length) * 100}%`;
-      notesDrawer.textContent = `SPEAKER NOTES (${idx + 1}/14): ` + (slides[idx].dataset.notes || '');
+      notesDrawer.textContent = `SPEAKER NOTES (${idx + 1}/${slides.length}): ` + (slides[idx].dataset.notes || '');
       history.replaceState(null, '', `#${idx + 1}`);
     }
 

@@ -21,24 +21,24 @@ pub fn apply_neo_brutalist_theme(ctx: &egui::Context) {
     visuals.extreme_bg_color = Color32::from_rgb(9, 11, 14);
     visuals.override_text_color = Some(TEXT_PRIMARY);
     visuals.selection.bg_fill = YELLOW;
-    visuals.selection.stroke = Stroke::new(1.0, BLACK);
+    visuals.selection.stroke = Stroke::new(1.0_f32, BLACK);
 
     visuals.widgets.noninteractive.bg_fill = CARD_BG;
-    visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.5, BORDER_MUTED);
+    visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.5_f32, BORDER_MUTED);
     visuals.widgets.noninteractive.corner_radius = CornerRadius::same(2);
 
     visuals.widgets.inactive.bg_fill = PANEL_BG;
-    visuals.widgets.inactive.bg_stroke = Stroke::new(1.5, BORDER_MUTED);
+    visuals.widgets.inactive.bg_stroke = Stroke::new(1.5_f32, BORDER_MUTED);
     visuals.widgets.inactive.corner_radius = CornerRadius::same(2);
-    visuals.widgets.inactive.fg_stroke = Stroke::new(1.0, TEXT_PRIMARY);
+    visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, TEXT_PRIMARY);
 
     visuals.widgets.hovered.bg_fill = Color32::from_rgb(38, 45, 56);
-    visuals.widgets.hovered.bg_stroke = Stroke::new(2.0, YELLOW);
+    visuals.widgets.hovered.bg_stroke = Stroke::new(2.0_f32, YELLOW);
     visuals.widgets.hovered.corner_radius = CornerRadius::same(2);
 
     visuals.widgets.active.bg_fill = YELLOW;
-    visuals.widgets.active.bg_stroke = Stroke::new(2.0, BLACK);
-    visuals.widgets.active.fg_stroke = Stroke::new(1.0, BLACK);
+    visuals.widgets.active.bg_stroke = Stroke::new(2.0_f32, BLACK);
+    visuals.widgets.active.fg_stroke = Stroke::new(1.0_f32, BLACK);
     visuals.widgets.active.corner_radius = CornerRadius::same(2);
 
     ctx.set_visuals(visuals);
@@ -64,7 +64,7 @@ pub fn apply_neo_brutalist_theme(ctx: &egui::Context) {
 pub fn card_frame() -> egui::Frame {
     egui::Frame::new()
         .fill(CARD_BG)
-        .stroke(Stroke::new(2.0, BORDER_MUTED))
+        .stroke(Stroke::new(2.0_f32, BORDER_MUTED))
         .corner_radius(CornerRadius::same(2))
         .inner_margin(Margin::same(14))
 }
@@ -72,7 +72,7 @@ pub fn card_frame() -> egui::Frame {
 pub fn accent_card_frame(accent: Color32) -> egui::Frame {
     egui::Frame::new()
         .fill(CARD_BG)
-        .stroke(Stroke::new(2.0, accent))
+        .stroke(Stroke::new(2.0_f32, accent))
         .corner_radius(CornerRadius::same(2))
         .inner_margin(Margin::same(14))
 }
@@ -80,7 +80,7 @@ pub fn accent_card_frame(accent: Color32) -> egui::Frame {
 pub fn threat_card_frame() -> egui::Frame {
     egui::Frame::new()
         .fill(RED_BG)
-        .stroke(Stroke::new(2.0, RED))
+        .stroke(Stroke::new(2.0_f32, RED))
         .corner_radius(CornerRadius::same(2))
         .inner_margin(Margin::same(12))
 }
@@ -93,7 +93,7 @@ pub fn primary_button(label: &str) -> egui::Button<'_> {
             .size(12.5),
     )
     .fill(YELLOW)
-    .stroke(Stroke::new(2.0, BLACK))
+    .stroke(Stroke::new(2.0_f32, BLACK))
     .corner_radius(CornerRadius::same(2))
 }
 
@@ -105,7 +105,7 @@ pub fn success_button(label: &str) -> egui::Button<'_> {
             .size(12.5),
     )
     .fill(GREEN)
-    .stroke(Stroke::new(2.0, BLACK))
+    .stroke(Stroke::new(2.0_f32, BLACK))
     .corner_radius(CornerRadius::same(2))
 }
 
@@ -117,7 +117,7 @@ pub fn danger_button(label: &str) -> egui::Button<'_> {
             .size(12.0),
     )
     .fill(RED)
-    .stroke(Stroke::new(2.0, BLACK))
+    .stroke(Stroke::new(2.0_f32, BLACK))
     .corner_radius(CornerRadius::same(2))
 }
 

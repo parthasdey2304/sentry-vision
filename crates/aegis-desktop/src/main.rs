@@ -6,7 +6,7 @@ use aegis_cleaner::{
     analyze_categories, clean_selected_categories, default_categories, CleanResult,
 };
 use aegis_core::{
-    AegisPaths, AlertSeverity, CleanerCategorySummary, PersistenceEntry, PortEntry,
+    AegisConfig, AegisPaths, AlertSeverity, CleanerCategorySummary, PersistenceEntry, PortEntry,
     QuarantineRecord, ScanFinding, ScanReport,
 };
 use aegis_netguard::{
@@ -19,6 +19,7 @@ use chrono::{DateTime, Local};
 use eframe::egui::{self, Color32, CornerRadius, Margin, RichText, ScrollArea, Stroke, Vec2};
 use std::collections::HashSet;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -59,14 +60,24 @@ enum BgMessage {
     IdsAlert(IdsEvent),
 }
 
+#[derive(Clone)]
+enum PendingConfirm {
+    KillPid { pid: u32, process: String },
+    ShredQuarantine { id: String, original_name: String },
+    CleanCategories { ids: Vec<String>, bytes: u64 },
+}
+
 struct AegisApp {
     tab: Tab,
     paths: AegisPaths,
+    config_path: PathBuf,
     engine: Arc<ScanEngine>,
     bg_rx: Receiver<BgMessage>,
     bg_tx: Sender<BgMessage>,
     _rt_runtime: Option<tokio::runtime::Runtime>,
     ids_events: Arc<Mutex<Vec<IdsEvent>>>,
+    realtime_flag: Arc<AtomicBool>,
+    pending_confirm: Option<PendingConfirm>,
 
     // Shield toggles & telemetry
     realtime_guard: bool,
@@ -111,6 +122,9 @@ impl AegisApp {
 
         let paths = AegisPaths::discover();
         let _ = paths.ensure_dirs();
+        let config_path = paths.data_dir.join("config.json");
+        let saved_cfg = AegisConfig::load_or_default(&config_path);
+        let realtime_flag = Arc::new(AtomicBool::new(saved_cfg.realtime_guard));
         let engine = Arc::new(
             ScanEngine::from_hash_db_path(&paths.hash_db_path)
                 .unwrap_or_else(|_| ScanEngine::default()),
@@ -137,6 +151,7 @@ impl AegisApp {
         if let Some(rt) = &rt_runtime {
             let eng = Arc::clone(&engine);
             let tx = bg_tx.clone();
+            let rt_flag = Arc::clone(&realtime_flag);
             let dl_label = paths
                 .downloads_dir
                 .as_ref()
@@ -153,6 +168,9 @@ impl AegisApp {
                 cfg.send_toasts = true;
                 if let Ok(mut guard) = RealtimeGuard::start(cfg, eng) {
                     while let Some(finding) = guard.findings_rx.recv().await {
+                        if !rt_flag.load(Ordering::Relaxed) {
+                            continue;
+                        }
                         let _ = tx.send(BgMessage::IdsAlert(IdsEvent {
                             at: Local::now(),
                             severity: finding.severity,
@@ -178,15 +196,18 @@ impl AegisApp {
         let mut app = Self {
             tab: Tab::Overview,
             paths,
+            config_path,
             engine,
             bg_rx,
             bg_tx,
             _rt_runtime: rt_runtime,
             ids_events,
-            realtime_guard: true,
-            ransomware_shield: true,
-            netguard_active: true,
-            webcam_alert: true,
+            realtime_flag,
+            pending_confirm: None,
+            realtime_guard: saved_cfg.realtime_guard,
+            ransomware_shield: saved_cfg.ransomware_shield,
+            netguard_active: saved_cfg.netguard_active,
+            webcam_alert: saved_cfg.webcam_alert,
             rss_mb: current_rss_mb(),
             last_rss_poll: Instant::now(),
             last_ids_poll: Instant::now() - Duration::from_secs(10),
@@ -217,6 +238,102 @@ impl AegisApp {
         app.analyze_cleaner_async();
         app.refresh_vault_and_persistence();
         app
+    }
+
+    fn persist_config(&self) {
+        self.realtime_flag
+            .store(self.realtime_guard, Ordering::Relaxed);
+        let cfg = AegisConfig {
+            realtime_guard: self.realtime_guard,
+            ransomware_shield: self.ransomware_shield,
+            netguard_active: self.netguard_active,
+            webcam_alert: self.webcam_alert,
+        };
+        let _ = cfg.save(&self.config_path);
+    }
+
+    fn render_confirm_modal(&mut self, ctx: &egui::Context) {
+        let Some(action) = self.pending_confirm.clone() else {
+            return;
+        };
+        let (title, detail, confirm_label) = match &action {
+            PendingConfirm::KillPid { pid, process } => (
+                "Confirm Process Termination",
+                format!("Force-terminate PID {pid} ({process})? Unsaved work in that process will be lost."),
+                "KILL PID",
+            ),
+            PendingConfirm::ShredQuarantine { original_name, .. } => (
+                "Confirm Permanent Shred",
+                format!("Permanently overwrite and delete quarantined item '{original_name}'? This cannot be undone."),
+                "SHRED PERMANENTLY",
+            ),
+            PendingConfirm::CleanCategories { ids, bytes } => (
+                "Confirm System Clean",
+                format!("Delete files across {} selected category(s) (~{} reclaimable)? Logins and passwords are not touched.", ids.len(), format_bytes(*bytes)),
+                "CLEAN NOW",
+            ),
+        };
+
+        let mut confirmed = false;
+        let mut cancelled = false;
+        egui::Window::new(RichText::new(title).strong().color(YELLOW))
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO)
+            .frame(accent_card_frame(RED))
+            .show(ctx, |ui| {
+                ui.set_max_width(420.0);
+                ui.label(RichText::new(detail).size(12.5));
+                ui.add_space(10.0);
+                ui.horizontal(|ui| {
+                    if ui.add(danger_button(confirm_label)).clicked() {
+                        confirmed = true;
+                    }
+                    if ui.button("CANCEL").clicked() {
+                        cancelled = true;
+                    }
+                });
+            });
+
+        if confirmed {
+            self.pending_confirm = None;
+            match action {
+                PendingConfirm::KillPid { pid, .. } => match kill_process(pid) {
+                    Ok(()) => {
+                        self.notify(format!("Terminated PID {pid}."), GREEN);
+                        self.refresh_ports_async();
+                    }
+                    Err(e) => self.notify(format!("Kill failed: {e}"), RED),
+                },
+                PendingConfirm::ShredQuarantine { id, .. } => {
+                    match QuarantineVault::open(self.paths.quarantine_dir.clone())
+                        .and_then(|v| v.shred(&id))
+                    {
+                        Ok(()) => {
+                            self.notify("Shredded quarantined file permanently.", GREEN);
+                            self.refresh_vault_and_persistence();
+                        }
+                        Err(e) => self.notify(format!("Shred failed: {e}"), RED),
+                    }
+                }
+                PendingConfirm::CleanCategories { ids, .. } => {
+                    let res = clean_selected_categories(&ids, false);
+                    self.notify(
+                        format!(
+                            "Cleaned {} files ({}), skipped {} in-use.",
+                            res.removed_files,
+                            format_bytes(res.reclaimed_bytes),
+                            res.skipped_in_use
+                        ),
+                        GREEN,
+                    );
+                    self.last_clean_result = Some(res);
+                    self.analyze_cleaner_async();
+                }
+            }
+        } else if cancelled {
+            self.pending_confirm = None;
+        }
     }
 
     fn notify(&mut self, msg: impl Into<String>, color: Color32) {
@@ -489,7 +606,7 @@ impl AegisApp {
             .frame(
                 egui::Frame::new()
                     .fill(SIDEBAR_BG)
-                    .stroke(Stroke::new(2.0, BORDER_MUTED))
+                    .stroke(Stroke::new(2.0_f32, BORDER_MUTED))
                     .inner_margin(Margin::same(14)),
             )
             .show(ctx, |ui| {
@@ -501,7 +618,7 @@ impl AegisApp {
                         rect,
                         CornerRadius::same(2),
                         YELLOW,
-                        Stroke::new(2.0, BLACK),
+                        Stroke::new(2.0_f32, BLACK),
                         egui::StrokeKind::Inside,
                     );
                     ui.painter().text(
@@ -543,7 +660,7 @@ impl AegisApp {
                     let fg = if active { BLACK } else { TEXT_PRIMARY };
                     let btn = egui::Button::new(RichText::new(label).color(fg).strong().size(13.0))
                         .fill(fill)
-                        .stroke(Stroke::new(2.0, if active { BLACK } else { BORDER_MUTED }))
+                        .stroke(Stroke::new(2.0_f32, if active { BLACK } else { BORDER_MUTED }))
                         .corner_radius(CornerRadius::same(2))
                         .min_size(Vec2::new(ui.available_width(), 36.0));
                     if ui.add(btn).clicked() {
@@ -664,34 +781,39 @@ impl AegisApp {
         ui.add_space(10.0);
         ui.label(RichText::new("Protection Modules").size(15.0).strong());
 
+        let mut toggled = false;
         ui.columns(2, |cols| {
-            shield_toggle_card(
+            toggled |= shield_toggle_card(
                 &mut cols[0],
                 "Real-Time Download Guard",
-                "OS-native watcher on ~/Downloads (ReadDirectoryChangesW / inotify / FSEvents)",
+                "OS-native watcher on ~/Downloads (pauses/resumes live alerting & persisted)",
                 &mut self.realtime_guard,
             );
-            shield_toggle_card(
+            toggled |= shield_toggle_card(
                 &mut cols[1],
                 "Ransomware Entropy Shield",
-                "Detects high Shannon entropy (> 7.2 bits/byte) on packed executables",
+                "Flags high Shannon entropy (> 7.2 bits/byte) on packed executables (persisted)",
                 &mut self.ransomware_shield,
             );
         });
         ui.columns(2, |cols| {
-            shield_toggle_card(
+            toggled |= shield_toggle_card(
                 &mut cols[0],
                 "Port & Sniffer IDS Guard",
-                "Flags reverse-shell ports, LOLBin cmdlines & packet capture tools",
+                "Controls periodic sniffer/promiscuous-mode polling & socket alerts (persisted)",
                 &mut self.netguard_active,
             );
-            shield_toggle_card(
+            toggled |= shield_toggle_card(
                 &mut cols[1],
                 "Privacy & Persistence Watch",
-                "Monitors startup folders and suspicious script-based persistence",
+                "Startup folder monitor (OS webcam/mic handle hook pending; persisted)",
                 &mut self.webcam_alert,
             );
         });
+        if toggled {
+            self.persist_config();
+            self.notify("Shield settings saved to config.json.", GREEN);
+        }
 
         ui.add_space(10.0);
         ui.label(RichText::new("Live IDS Event Feed").size(15.0).strong());
@@ -909,7 +1031,7 @@ impl AegisApp {
         ui.add_space(6.0);
 
         let filter = self.port_filter.to_ascii_lowercase();
-        let mut kill_target: Option<u32> = None;
+        let mut kill_target: Option<(u32, String)> = None;
 
         card_frame().show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -958,7 +1080,7 @@ impl AegisApp {
                             if let Some(pid) = p.pid {
                                 if pid > 4 {
                                     if ui.add(danger_button("KILL PID")).clicked() {
-                                        kill_target = Some(pid);
+                                        kill_target = Some((pid, proc_name.to_string()));
                                     }
                                 } else {
                                     ui.label(RichText::new("SYSTEM").monospace().size(10.0).color(TEXT_MUTED));
@@ -972,14 +1094,8 @@ impl AegisApp {
             });
         });
 
-        if let Some(pid) = kill_target {
-            match kill_process(pid) {
-                Ok(()) => {
-                    self.notify(format!("Terminated PID {pid}."), GREEN);
-                    self.refresh_ports_async();
-                }
-                Err(e) => self.notify(format!("Kill failed: {e}"), RED),
-            }
+        if let Some((pid, process)) = kill_target {
+            self.pending_confirm = Some(PendingConfirm::KillPid { pid, process });
         }
     }
 
@@ -1009,18 +1125,10 @@ impl AegisApp {
                     .clicked()
                 {
                     let ids: Vec<String> = self.selected_cats.iter().cloned().collect();
-                    let res = clean_selected_categories(&ids, false);
-                    self.notify(
-                        format!(
-                            "Cleaned {} files ({}), skipped {} in-use.",
-                            res.removed_files,
-                            format_bytes(res.reclaimed_bytes),
-                            res.skipped_in_use
-                        ),
-                        GREEN,
-                    );
-                    self.last_clean_result = Some(res);
-                    self.analyze_cleaner_async();
+                    self.pending_confirm = Some(PendingConfirm::CleanCategories {
+                        ids,
+                        bytes: selected_total,
+                    });
                 }
                 if ui
                     .add_enabled(!self.selected_cats.is_empty(), primary_button("DRY RUN"))
@@ -1126,7 +1234,7 @@ impl AegisApp {
         ui.label(RichText::new(format!("Quarantined Files ({})", self.quarantine.len())).size(15.0).strong());
 
         let mut restore_id: Option<String> = None;
-        let mut shred_id: Option<String> = None;
+        let mut shred_target: Option<(String, String)> = None;
 
         card_frame().show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -1151,7 +1259,14 @@ impl AegisApp {
                         });
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if ui.add(danger_button("SHRED")).clicked() {
-                                shred_id = Some(r.id.clone());
+                                shred_target = Some((
+                                    r.id.clone(),
+                                    r.original_path
+                                        .file_name()
+                                        .and_then(|n| n.to_str())
+                                        .unwrap_or("file")
+                                        .to_string(),
+                                ));
                             }
                             if ui.add(success_button("RESTORE")).clicked() {
                                 restore_id = Some(r.id.clone());
@@ -1174,16 +1289,8 @@ impl AegisApp {
                 Err(e) => self.notify(format!("Restore failed: {e}"), RED),
             }
         }
-        if let Some(id) = shred_id {
-            match QuarantineVault::open(self.paths.quarantine_dir.clone())
-                .and_then(|v| v.shred(&id))
-            {
-                Ok(()) => {
-                    self.notify("Shredded quarantined file permanently.", GREEN);
-                    self.refresh_vault_and_persistence();
-                }
-                Err(e) => self.notify(format!("Shred failed: {e}"), RED),
-            }
+        if let Some((id, original_name)) = shred_target {
+            self.pending_confirm = Some(PendingConfirm::ShredQuarantine { id, original_name });
         }
 
         ui.add_space(10.0);
@@ -1316,6 +1423,7 @@ impl eframe::App for AegisApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.poll_background();
         self.render_sidebar(ctx);
+        self.render_confirm_modal(ctx);
 
         egui::CentralPanel::default()
             .frame(
@@ -1366,7 +1474,8 @@ fn metric_card(ui: &mut egui::Ui, label: &str, value: &str, value_color: Color32
     });
 }
 
-fn shield_toggle_card(ui: &mut egui::Ui, title: &str, desc: &str, value: &mut bool) {
+fn shield_toggle_card(ui: &mut egui::Ui, title: &str, desc: &str, value: &mut bool) -> bool {
+    let mut changed = false;
     card_frame().show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal(|ui| {
@@ -1382,16 +1491,18 @@ fn shield_toggle_card(ui: &mut egui::Ui, title: &str, desc: &str, value: &mut bo
                     .add(
                         egui::Button::new(RichText::new(lbl).monospace().strong().color(fg))
                             .fill(fill)
-                            .stroke(Stroke::new(2.0, BLACK))
+                            .stroke(Stroke::new(2.0_f32, BLACK))
                             .corner_radius(CornerRadius::same(2)),
                     )
                     .clicked()
                 {
                     *value = !*value;
+                    changed = true;
                 }
             });
         });
     });
+    changed
 }
 
 fn current_rss_mb() -> f64 {

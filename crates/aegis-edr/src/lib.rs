@@ -6,7 +6,9 @@ use std::collections::{HashMap, VecDeque};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
-use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
+#[cfg(not(unix))]
+use sysinfo::Pid;
+use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
 
 /// Suspicious parent -> child process spawn pairs associated with Office/browser/PDF exploitation.
 const SUSPICIOUS_SPAWN_CHAINS: &[(&str, &str, &str)] = &[

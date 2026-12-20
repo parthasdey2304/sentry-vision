@@ -1,4 +1,4 @@
-name: Build & Release AegisRust (Windows / Linux / macOS)
+name: Build & Release AegisRust (6 Targets — x86_64 & ARM64)
 
 on:
   push:
@@ -19,15 +19,39 @@ jobs:
         include:
           - os: windows-latest
             platform: windows-x86_64
+            target: x86_64-pc-windows-msvc
+            run_tests: true
+          - os: windows-latest
+            platform: windows-arm64
+            target: aarch64-pc-windows-msvc
+            run_tests: false
           - os: ubuntu-latest
             platform: linux-x86_64
+            target: x86_64-unknown-linux-gnu
+            deb_arch: amd64
+            run_tests: true
+          - os: ubuntu-24.04-arm
+            platform: linux-arm64
+            target: aarch64-unknown-linux-gnu
+            deb_arch: arm64
+            run_tests: true
           - os: macos-latest
             platform: macos-arm64
+            target: aarch64-apple-darwin
+            run_tests: true
+          - os: macos-latest
+            platform: macos-x86_64
+            target: x86_64-apple-darwin
+            run_tests: false
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.platform }}
 
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
@@ -36,10 +60,11 @@ jobs:
           sudo apt-get install -y dpkg libdbus-1-dev pkg-config
 
       - name: Run unit tests
-        run: cargo test --workspace --exclude aegis-desktop
+        if: ${{ matrix.run_tests }}
+        run: cargo test --workspace --exclude aegis-desktop --target ${{ matrix.target }}
 
       - name: Build release binaries
-        run: cargo build --release -p aegis-desktop -p aegis-daemon -p aegis-cli
+        run: cargo build --release --target ${{ matrix.target }} -p aegis-desktop -p aegis-daemon -p aegis-cli
 
       - name: Package Windows (.exe)
         if: runner.os == 'Windows'
@@ -47,9 +72,9 @@ jobs:
         run: |
           $tag = if ($env:GITHUB_REF_NAME -match '^v') { $env:GITHUB_REF_NAME } else { 'v0.1.0' }
           New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item target/release/aegisrust.exe "dist/AegisRust-$tag-windows-x86_64.exe"
-          Copy-Item target/release/aegis-cli.exe "dist/aegis-cli-$tag-windows-x86_64.exe"
-          Copy-Item target/release/aegis-daemon.exe "dist/aegis-daemon-$tag-windows-x86_64.exe"
+          Copy-Item "target/${{ matrix.target }}/release/aegisrust.exe" "dist/AegisRust-$tag-${{ matrix.platform }}.exe"
+          Copy-Item "target/${{ matrix.target }}/release/aegis-cli.exe" "dist/aegis-cli-$tag-${{ matrix.platform }}.exe"
+          Copy-Item "target/${{ matrix.target }}/release/aegis-daemon.exe" "dist/aegis-daemon-$tag-${{ matrix.platform }}.exe"
 
       - name: Package Linux (.deb)
         if: runner.os == 'Linux'
@@ -57,27 +82,27 @@ jobs:
           TAG="${GITHUB_REF_NAME}"
           [[ "$TAG" == v* ]] || TAG="v0.1.0"
           VER="${TAG#v}"
-          STAGE="/tmp/aegisrust-deb"
+          STAGE="/tmp/aegisrust-deb-${{ matrix.deb_arch }}"
           rm -rf "$STAGE" && mkdir -p "$STAGE/DEBIAN" "$STAGE/usr/bin" "$STAGE/usr/share/applications" "$STAGE/usr/share/icons/hicolor/256x256/apps" dist
-          cp target/release/aegisrust "$STAGE/usr/bin/aegisrust"
-          cp target/release/aegis-cli "$STAGE/usr/bin/aegis"
-          cp target/release/aegis-daemon "$STAGE/usr/bin/aegis-daemon"
+          cp "target/${{ matrix.target }}/release/aegisrust" "$STAGE/usr/bin/aegisrust"
+          cp "target/${{ matrix.target }}/release/aegis-cli" "$STAGE/usr/bin/aegis"
+          cp "target/${{ matrix.target }}/release/aegis-daemon" "$STAGE/usr/bin/aegis-daemon"
           chmod 755 "$STAGE/usr/bin/aegisrust" "$STAGE/usr/bin/aegis" "$STAGE/usr/bin/aegis-daemon"
           cp apps/aegis-gui/src-tauri/icons/icon.png "$STAGE/usr/share/icons/hicolor/256x256/apps/aegisrust.png"
           printf '[Desktop Entry]\nName=AegisRust\nExec=aegisrust\nIcon=aegisrust\nTerminal=false\nType=Application\nCategories=System;Security;\n' > "$STAGE/usr/share/applications/aegisrust.desktop"
-          printf 'Package: aegisrust\nVersion: %s\nSection: utils\nPriority: optional\nArchitecture: amd64\nMaintainer: AegisRust Contributors\nDescription: Ultra-low-RAM cross-platform Rust antivirus, IDS, port guard, and system cleaner.\n' "$VER" > "$STAGE/DEBIAN/control"
-          dpkg-deb --build "$STAGE" "dist/AegisRust-${TAG}-linux-x86_64.deb"
+          printf 'Package: aegisrust\nVersion: %s\nSection: utils\nPriority: optional\nArchitecture: %s\nMaintainer: AegisRust Contributors\nDescription: Ultra-low-RAM cross-platform Rust antivirus, IDS, port guard, and system cleaner.\n' "$VER" "${{ matrix.deb_arch }}" > "$STAGE/DEBIAN/control"
+          dpkg-deb --build "$STAGE" "dist/AegisRust-${TAG}-${{ matrix.platform }}.deb"
 
       - name: Package macOS (.dmg)
         if: runner.os == 'macOS'
         run: |
           TAG="${GITHUB_REF_NAME}"
           [[ "$TAG" == v* ]] || TAG="v0.1.0"
-          APP="/tmp/AegisRust.app"
+          APP="/tmp/AegisRust-${{ matrix.platform }}.app"
           rm -rf "$APP" && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" dist
-          cp target/release/aegisrust "$APP/Contents/MacOS/aegisrust"
-          cp target/release/aegis-cli "$APP/Contents/MacOS/aegis"
-          cp target/release/aegis-daemon "$APP/Contents/MacOS/aegis-daemon"
+          cp "target/${{ matrix.target }}/release/aegisrust" "$APP/Contents/MacOS/aegisrust"
+          cp "target/${{ matrix.target }}/release/aegis-cli" "$APP/Contents/MacOS/aegis"
+          cp "target/${{ matrix.target }}/release/aegis-daemon" "$APP/Contents/MacOS/aegis-daemon"
           chmod 755 "$APP/Contents/MacOS/"*
           cat > "$APP/Contents/Info.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
@@ -90,7 +115,7 @@ jobs:
             <key>CFBundleShortVersionString</key><string>${TAG#v}</string>
           </dict></plist>
           PLIST
-          hdiutil create -volname "AegisRust" -srcfolder "$APP" -ov -format UDZO "dist/AegisRust-${TAG}-macos-arm64.dmg"
+          hdiutil create -volname "AegisRust (${{ matrix.platform }})" -srcfolder "$APP" -ov -format UDZO "dist/AegisRust-${TAG}-${{ matrix.platform }}.dmg"
 
       - uses: actions/upload-artifact@v4
         with:

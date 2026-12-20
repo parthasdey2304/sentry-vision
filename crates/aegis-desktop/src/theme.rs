@@ -1,0 +1,137 @@
+use eframe::egui::{self, Color32, CornerRadius, FontId, Margin, Stroke, Vec2};
+
+pub const BG_DARK: Color32 = Color32::from_rgb(13, 15, 18); // #0D0F12
+pub const SIDEBAR_BG: Color32 = Color32::from_rgb(17, 20, 25); // #111419
+pub const CARD_BG: Color32 = Color32::from_rgb(21, 24, 30); // #15181E
+pub const PANEL_BG: Color32 = Color32::from_rgb(27, 32, 40); // #1B2028
+pub const BORDER_MUTED: Color32 = Color32::from_rgb(46, 52, 64); // #2E3440
+pub const TEXT_PRIMARY: Color32 = Color32::from_rgb(244, 244, 246); // #F4F4F6
+pub const TEXT_MUTED: Color32 = Color32::from_rgb(154, 164, 178); // #9AA4B2
+pub const YELLOW: Color32 = Color32::from_rgb(255, 214, 10); // #FFD60A
+pub const GREEN: Color32 = Color32::from_rgb(0, 230, 118); // #00E676
+pub const RED: Color32 = Color32::from_rgb(255, 59, 48); // #FF3B30
+pub const RED_BG: Color32 = Color32::from_rgb(38, 19, 22);
+pub const BLACK: Color32 = Color32::from_rgb(0, 0, 0);
+
+pub fn apply_neo_brutalist_theme(ctx: &egui::Context) {
+    let mut visuals = egui::Visuals::dark();
+    visuals.window_fill = BG_DARK;
+    visuals.panel_fill = BG_DARK;
+    visuals.faint_bg_color = CARD_BG;
+    visuals.extreme_bg_color = Color32::from_rgb(9, 11, 14);
+    visuals.override_text_color = Some(TEXT_PRIMARY);
+    visuals.selection.bg_fill = YELLOW;
+    visuals.selection.stroke = Stroke::new(1.0, BLACK);
+
+    visuals.widgets.noninteractive.bg_fill = CARD_BG;
+    visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.5, BORDER_MUTED);
+    visuals.widgets.noninteractive.corner_radius = CornerRadius::same(2);
+
+    visuals.widgets.inactive.bg_fill = PANEL_BG;
+    visuals.widgets.inactive.bg_stroke = Stroke::new(1.5, BORDER_MUTED);
+    visuals.widgets.inactive.corner_radius = CornerRadius::same(2);
+    visuals.widgets.inactive.fg_stroke = Stroke::new(1.0, TEXT_PRIMARY);
+
+    visuals.widgets.hovered.bg_fill = Color32::from_rgb(38, 45, 56);
+    visuals.widgets.hovered.bg_stroke = Stroke::new(2.0, YELLOW);
+    visuals.widgets.hovered.corner_radius = CornerRadius::same(2);
+
+    visuals.widgets.active.bg_fill = YELLOW;
+    visuals.widgets.active.bg_stroke = Stroke::new(2.0, BLACK);
+    visuals.widgets.active.fg_stroke = Stroke::new(1.0, BLACK);
+    visuals.widgets.active.corner_radius = CornerRadius::same(2);
+
+    ctx.set_visuals(visuals);
+
+    let mut style = (*ctx.style()).clone();
+    style.spacing.item_spacing = Vec2::new(8.0, 8.0);
+    style.spacing.button_padding = Vec2::new(12.0, 7.0);
+    style.text_styles.insert(
+        egui::TextStyle::Heading,
+        FontId::proportional(20.0),
+    );
+    style.text_styles.insert(
+        egui::TextStyle::Body,
+        FontId::proportional(13.5),
+    );
+    style.text_styles.insert(
+        egui::TextStyle::Monospace,
+        FontId::monospace(12.0),
+    );
+    ctx.set_style(style);
+}
+
+pub fn card_frame() -> egui::Frame {
+    egui::Frame::new()
+        .fill(CARD_BG)
+        .stroke(Stroke::new(2.0, BORDER_MUTED))
+        .corner_radius(CornerRadius::same(2))
+        .inner_margin(Margin::same(14))
+}
+
+pub fn accent_card_frame(accent: Color32) -> egui::Frame {
+    egui::Frame::new()
+        .fill(CARD_BG)
+        .stroke(Stroke::new(2.0, accent))
+        .corner_radius(CornerRadius::same(2))
+        .inner_margin(Margin::same(14))
+}
+
+pub fn threat_card_frame() -> egui::Frame {
+    egui::Frame::new()
+        .fill(RED_BG)
+        .stroke(Stroke::new(2.0, RED))
+        .corner_radius(CornerRadius::same(2))
+        .inner_margin(Margin::same(12))
+}
+
+pub fn primary_button(label: &str) -> egui::Button<'_> {
+    egui::Button::new(
+        egui::RichText::new(label)
+            .color(BLACK)
+            .strong()
+            .size(12.5),
+    )
+    .fill(YELLOW)
+    .stroke(Stroke::new(2.0, BLACK))
+    .corner_radius(CornerRadius::same(2))
+}
+
+pub fn success_button(label: &str) -> egui::Button<'_> {
+    egui::Button::new(
+        egui::RichText::new(label)
+            .color(BLACK)
+            .strong()
+            .size(12.5),
+    )
+    .fill(GREEN)
+    .stroke(Stroke::new(2.0, BLACK))
+    .corner_radius(CornerRadius::same(2))
+}
+
+pub fn danger_button(label: &str) -> egui::Button<'_> {
+    egui::Button::new(
+        egui::RichText::new(label)
+            .color(Color32::WHITE)
+            .strong()
+            .size(12.0),
+    )
+    .fill(RED)
+    .stroke(Stroke::new(2.0, BLACK))
+    .corner_radius(CornerRadius::same(2))
+}
+
+pub fn format_bytes(bytes: u64) -> String {
+    if bytes < 1024 {
+        return format!("{bytes} B");
+    }
+    let kb = bytes as f64 / 1024.0;
+    if kb < 1024.0 {
+        return format!("{kb:.1} KB");
+    }
+    let mb = kb / 1024.0;
+    if mb < 1024.0 {
+        return format!("{mb:.2} MB");
+    }
+    format!("{:.2} GB", mb / 1024.0)
+}

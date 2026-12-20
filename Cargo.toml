@@ -1,0 +1,60 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/aegis-core",
+    "crates/aegis-signatures",
+    "crates/aegis-quarantine",
+    "crates/aegis-realtime",
+    "crates/aegis-netguard",
+    "crates/aegis-cleaner",
+    "crates/aegis-daemon",
+    "crates/aegis-cli",
+    "crates/aegis-desktop",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+aegis-core = { path = "crates/aegis-core" }
+aegis-signatures = { path = "crates/aegis-signatures" }
+aegis-quarantine = { path = "crates/aegis-quarantine" }
+aegis-realtime = { path = "crates/aegis-realtime" }
+aegis-netguard = { path = "crates/aegis-netguard" }
+aegis-cleaner = { path = "crates/aegis-cleaner" }
+
+anyhow = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1.44", features = ["rt-multi-thread", "macros", "sync", "time", "io-util", "net", "signal", "fs"] }
+rayon = "1.10"
+walkdir = "2.5"
+sha2 = "0.10"
+hex = "0.4"
+memmap2 = "0.9"
+aes-gcm = "0.10"
+rand = "0.8"
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1.11", features = ["v4", "serde"] }
+dirs = "6.0"
+notify = "8.0"
+notify-rust = "4.11"
+netstat2 = "0.11"
+sysinfo = "0.33"
+clap = { version = "4.5", features = ["derive"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+eframe = "0.31"
+rfd = "0.15"
+heed = "0.23"
+yara-x = "1.25"
+tempfile = "3.15"
+
+[profile.release]
+opt-level = "z"
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"

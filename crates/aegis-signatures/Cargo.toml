@@ -1,0 +1,24 @@
+[package]
+name = "aegis-signatures"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = []
+lmdb = ["dep:heed", "dep:anyhow"]
+yara = ["dep:yara-x", "dep:anyhow"]
+
+[dependencies]
+aegis-core.workspace = true
+memmap2.workspace = true
+hex.workspace = true
+rayon.workspace = true
+walkdir.workspace = true
+chrono.workspace = true
+anyhow = { workspace = true, optional = true }
+heed = { workspace = true, optional = true }
+yara-x = { workspace = true, optional = true }
+
+[dev-dependencies]
+tempfile.workspace = true

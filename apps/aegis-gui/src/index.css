@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+@theme {
+  --color-aegis-bg: #0d0f12;
+  --color-aegis-surface: #15181e;
+  --color-aegis-panel: #1b2028;
+  --color-aegis-yellow: #ffd60a;
+  --color-aegis-green: #00e676;
+  --color-aegis-red: #ff3b30;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.neo-card {
+  background: #15181e;
+  border: 2px solid #2e3440;
+  box-shadow: 4px 4px 0 #000000;
+}
+
+.neo-card-accent {
+  background: #15181e;
+  border: 2px solid #f4f4f6;
+  box-shadow: 4px 4px 0 #ffd60a;
+}
+
+.neo-btn {
+  border: 2px solid #000000;
+  box-shadow: 3px 3px 0 #000000;
+  transition: transform 80ms ease, box-shadow 80ms ease;
+}
+
+.neo-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #000000;
+}
+
+.neo-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #000000;
+}

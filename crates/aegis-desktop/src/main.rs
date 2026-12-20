@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod gemini;
 mod theme;
 
 use aegis_cleaner::{
@@ -18,6 +19,7 @@ use aegis_realtime::{RealtimeConfig, RealtimeGuard};
 use aegis_signatures::ScanEngine;
 use chrono::{DateTime, Local};
 use eframe::egui::{self, Color32, CornerRadius, Margin, RichText, ScrollArea, Stroke, Vec2};
+use gemini::{ask_gemini, GeminiReply, GeminiTurn};
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -58,6 +60,8 @@ enum BgMessage {
     ScanDone(ScanReport),
     CleanerDone(Vec<CleanerCategorySummary>),
     PortsDone(Vec<PortEntry>),
+    VaultPersistenceDone(Vec<QuarantineRecord>, Vec<PersistenceEntry>),
+    GeminiDone(GeminiReply),
     IdsAlert(IdsEvent),
 }
 
@@ -111,10 +115,15 @@ struct AegisApp {
     // Vault & Startup state
     quarantine: Vec<QuarantineRecord>,
     persistence: Vec<PersistenceEntry>,
+    loading_vault: bool,
 
     // AI Assistant state
     chat: Vec<ChatMessage>,
     chat_input: String,
+    gemini_api_key: String,
+    gemini_model: String,
+    gemini_busy: bool,
+    offline_notice: Option<String>,
 }
 
 impl AegisApp {
@@ -227,14 +236,23 @@ impl AegisApp {
             last_clean_result: None,
             quarantine: Vec::new(),
             persistence: Vec::new(),
+            loading_vault: false,
             chat: vec![ChatMessage {
                 is_user: false,
-                text: "I am the AegisRust local Security Assistant. I inspect your live open ports, IDS alerts, flagged scan findings, and startup items right here on your device—no cloud upload required. Ask me about any alert, port (e.g. 4444), high entropy, LOLBins, or ask for a live security summary.".to_string(),
+                text: "I am the AegisRust AI Security Assistant powered by Google Gemini. Enter your Gemini API key above (or set GEMINI_API_KEY) for live multi-turn security chat with your real system context. No internet? I will let you know immediately, and the quick buttons above still run offline using your live local data.".to_string(),
             }],
             chat_input: String::new(),
+            gemini_api_key: saved_cfg.gemini_api_key,
+            gemini_model: saved_cfg.gemini_model,
+            gemini_busy: false,
+            offline_notice: None,
         };
 
-        // Kick off initial live data loads in the background so every tab is populated instantly.
+        if let Some(start_tab) = parse_start_tab() {
+            app.tab = start_tab;
+        }
+
+        // Kick off initial live data loads on background threads so startup & every tab stay instant.
         app.refresh_ports_async();
         app.analyze_cleaner_async();
         app.refresh_vault_and_persistence();
@@ -249,8 +267,96 @@ impl AegisApp {
             ransomware_shield: self.ransomware_shield,
             netguard_active: self.netguard_active,
             webcam_alert: self.webcam_alert,
+            gemini_api_key: self.gemini_api_key.clone(),
+            gemini_model: self.gemini_model.clone(),
         };
         let _ = cfg.save(&self.config_path);
+    }
+
+    fn effective_gemini_key(&self) -> String {
+        let trimmed = self.gemini_api_key.trim();
+        if !trimmed.is_empty() {
+            return trimmed.to_string();
+        }
+        std::env::var("GEMINI_API_KEY").unwrap_or_default()
+    }
+
+    fn build_system_context(&self) -> String {
+        let susp_ports = self
+            .ports
+            .iter()
+            .filter(|p| !p.suspicious_reasons.is_empty())
+            .count();
+        let reclaim: u64 = self.cleaner_cats.iter().map(|c| c.reclaimable_bytes).sum();
+        let startup_names: Vec<String> = self
+            .persistence
+            .iter()
+            .take(25)
+            .map(|p| format!("[{}] {}", p.source, p.name))
+            .collect();
+        format!(
+            "OS: {} ({})\nRAM RSS: {:.1} MB\nActive sockets: {} ({} suspicious)\nFlagged scan findings: {}\nQuarantined items: {}\nReclaimable junk: {}\nStartup items ({}): {}",
+            std::env::consts::OS,
+            std::env::consts::ARCH,
+            self.rss_mb,
+            self.ports.len(),
+            susp_ports,
+            self.findings.len(),
+            self.quarantine.len(),
+            format_bytes(reclaim),
+            self.persistence.len(),
+            startup_names.join(", ")
+        )
+    }
+
+    fn send_to_gemini(&mut self, question: String) {
+        if self.gemini_busy {
+            return;
+        }
+        self.chat.push(ChatMessage {
+            is_user: true,
+            text: question,
+        });
+        self.offline_notice = None;
+        let key = self.effective_gemini_key();
+        if key.is_empty() {
+            let reply = self.answer_assistant(
+                self.chat
+                    .last()
+                    .map(|m| m.text.as_str())
+                    .unwrap_or(""),
+            );
+            self.chat.push(ChatMessage {
+                is_user: false,
+                text: format!(
+                    "[Local offline mode — add a Gemini API key above for full conversational AI]\n\n{reply}"
+                ),
+            });
+            return;
+        }
+
+        self.gemini_busy = true;
+        let model = self.gemini_model.clone();
+        let ctx = self.build_system_context();
+        let history: Vec<GeminiTurn> = self
+            .chat
+            .iter()
+            .skip(1) // skip intro blurb
+            .rev()
+            .take(12)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .map(|m| GeminiTurn {
+                is_user: m.is_user,
+                text: m.text.clone(),
+            })
+            .collect();
+        let tx = self.bg_tx.clone();
+        thread::spawn(move || {
+            let reply = ask_gemini(&key, &model, &ctx, &history);
+            let _ = tx.send(BgMessage::GeminiDone(reply));
+        });
     }
 
     fn render_confirm_modal(&mut self, ctx: &egui::Context) {
@@ -397,6 +503,28 @@ impl AegisApp {
                     self.ports = entries;
                     self.loading_ports = false;
                 }
+                BgMessage::VaultPersistenceDone(q, p) => {
+                    self.quarantine = q;
+                    self.persistence = p;
+                    self.loading_vault = false;
+                }
+                BgMessage::GeminiDone(reply) => {
+                    self.gemini_busy = false;
+                    match reply {
+                        GeminiReply::Success(text) => {
+                            self.offline_notice = None;
+                            self.chat.push(ChatMessage { is_user: false, text });
+                        }
+                        GeminiReply::NoInternet(msg) => {
+                            self.offline_notice = Some(msg.clone());
+                            self.chat.push(ChatMessage { is_user: false, text: msg });
+                            self.notify("No internet connection — cannot reach Gemini AI.", RED);
+                        }
+                        GeminiReply::NoApiKey(msg) | GeminiReply::ApiError(msg) => {
+                            self.chat.push(ChatMessage { is_user: false, text: msg });
+                        }
+                    }
+                }
                 BgMessage::IdsAlert(ev) => self.push_ids_event(ev),
             }
         }
@@ -477,10 +605,19 @@ impl AegisApp {
     }
 
     fn refresh_vault_and_persistence(&mut self) {
-        if let Ok(vault) = QuarantineVault::open(self.paths.quarantine_dir.clone()) {
-            self.quarantine = vault.list().unwrap_or_default();
+        if self.loading_vault {
+            return;
         }
-        self.persistence = list_persistence_entries();
+        self.loading_vault = true;
+        let q_dir = self.paths.quarantine_dir.clone();
+        let tx = self.bg_tx.clone();
+        thread::spawn(move || {
+            let quarantine = QuarantineVault::open(q_dir)
+                .and_then(|v| v.list())
+                .unwrap_or_default();
+            let persistence = list_persistence_entries();
+            let _ = tx.send(BgMessage::VaultPersistenceDone(quarantine, persistence));
+        });
     }
 
     fn quarantine_finding(&mut self, idx: usize) {
@@ -1231,10 +1368,24 @@ impl AegisApp {
 
     fn render_vault_startup(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            ui.label(RichText::new("AES-256-GCM Quarantine Vault & Startup Monitor").size(20.0).strong());
+            ui.label(
+                RichText::new("AES-256-GCM Quarantine Vault & Startup Monitor")
+                    .size(20.0)
+                    .strong()
+                    .color(TEXT_PRIMARY),
+            );
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.add(primary_button("REFRESH")).clicked() {
+                if ui
+                    .add_enabled(
+                        !self.loading_vault,
+                        primary_button(if self.loading_vault { "REFRESHING..." } else { "REFRESH" }),
+                    )
+                    .clicked()
+                {
                     self.refresh_vault_and_persistence();
+                }
+                if self.loading_vault {
+                    ui.spinner();
                 }
             });
         });
@@ -1343,12 +1494,57 @@ impl AegisApp {
     }
 
     fn render_assistant(&mut self, ui: &mut egui::Ui) {
-        ui.label(RichText::new("Local AI Security Assistant").size(20.0).strong());
         ui.label(
-            RichText::new("Context-aware plain-English guidance using your live sockets, IDS alerts, findings & startup snapshot")
+            RichText::new("AI Security Assistant (Gemini)")
+                .size(20.0)
+                .strong()
+                .color(TEXT_PRIMARY),
+        );
+        ui.label(
+            RichText::new("Multi-turn conversation powered by Google Gemini using your live sockets, IDS alerts, findings & startup snapshot")
                 .size(12.0)
                 .color(TEXT_MUTED),
         );
+        ui.add_space(6.0);
+
+        // Gemini configuration strip
+        card_frame().show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("API KEY:").monospace().size(11.5).color(TEXT_MUTED));
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.gemini_api_key)
+                        .password(true)
+                        .desired_width(240.0)
+                        .hint_text("Paste Gemini key (or set GEMINI_API_KEY)")
+                        .font(egui::FontId::monospace(11.5)),
+                );
+                ui.label(RichText::new("MODEL:").monospace().size(11.5).color(TEXT_MUTED));
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.gemini_model)
+                        .desired_width(160.0)
+                        .font(egui::FontId::monospace(11.5)),
+                );
+                if ui.add(primary_button("SAVE KEY")).clicked() {
+                    self.persist_config();
+                    self.notify("Gemini settings saved to config.json.", GREEN);
+                }
+            });
+        });
+
+        if let Some(notice) = &self.offline_notice {
+            ui.add_space(4.0);
+            threat_card_frame().show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.label(
+                    RichText::new(format!("OFFLINE: {notice}"))
+                        .strong()
+                        .size(12.0)
+                        .color(RED),
+                );
+            });
+        }
+
         ui.add_space(6.0);
 
         ui.horizontal(|ui| {
@@ -1358,12 +1554,12 @@ impl AegisApp {
                 "Explain startup items",
                 "How much junk can I clean?",
             ] {
-                if ui.button(prompt).clicked() {
+                if ui.add_enabled(!self.gemini_busy, egui::Button::new(prompt)).clicked() {
+                    let reply = self.answer_assistant(prompt);
                     self.chat.push(ChatMessage {
                         is_user: true,
                         text: prompt.to_string(),
                     });
-                    let reply = self.answer_assistant(prompt);
                     self.chat.push(ChatMessage {
                         is_user: false,
                         text: reply,
@@ -1374,7 +1570,7 @@ impl AegisApp {
 
         ui.add_space(8.0);
 
-        let input_height = 56.0;
+        let input_height = 68.0;
         ScrollArea::vertical()
             .max_height((ui.available_height() - input_height).max(160.0))
             .stick_to_bottom(true)
@@ -1388,15 +1584,24 @@ impl AegisApp {
                     frame.show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         ui.label(
-                            RichText::new(if m.is_user { "YOU" } else { "AEGIS ASSISTANT" })
+                            RichText::new(if m.is_user { "YOU" } else { "AEGIS GEMINI ASSISTANT" })
                                 .monospace()
                                 .strong()
                                 .size(10.5)
                                 .color(if m.is_user { YELLOW } else { GREEN }),
                         );
-                        ui.label(RichText::new(&m.text).size(12.5));
+                        ui.add_space(4.0);
+                        ui.label(RichText::new(&m.text).size(12.5).color(TEXT_PRIMARY));
                     });
-                    ui.add_space(4.0);
+                    ui.add_space(6.0);
+                }
+                if self.gemini_busy {
+                    card_frame().show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.spinner();
+                            ui.label(RichText::new("Asking Gemini...").color(YELLOW));
+                        });
+                    });
                 }
             });
 
@@ -1404,25 +1609,23 @@ impl AegisApp {
         ui.horizontal(|ui| {
             let resp = ui.add(
                 egui::TextEdit::singleline(&mut self.chat_input)
-                    .desired_width((ui.available_width() - 105.0).max(160.0))
-                    .hint_text("Ask about port 4444, high entropy, LOLBins, startup items...")
+                    .desired_width((ui.available_width() - 120.0).max(160.0))
+                    .hint_text("Ask Gemini about port 4444, high entropy, LOLBins, startup items...")
                     .font(egui::FontId::monospace(12.0)),
             );
             let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            if (ui.add(primary_button("EXPLAIN")).clicked() || enter)
+            if (ui
+                .add_enabled(
+                    !self.gemini_busy,
+                    primary_button(if self.gemini_busy { "WAIT..." } else { "SEND" }),
+                )
+                .clicked()
+                || enter)
                 && !self.chat_input.trim().is_empty()
             {
                 let q = self.chat_input.trim().to_string();
                 self.chat_input.clear();
-                self.chat.push(ChatMessage {
-                    is_user: true,
-                    text: q.clone(),
-                });
-                let reply = self.answer_assistant(&q);
-                self.chat.push(ChatMessage {
-                    is_user: false,
-                    text: reply,
-                });
+                self.send_to_gemini(q);
             }
         });
     }
@@ -1467,11 +1670,12 @@ impl eframe::App for AegisApp {
             });
 
         // Low-CPU idle repaint interval (2s) so RAM & CPU stay tiny on 4 GB laptops.
-        ctx.request_repaint_after(Duration::from_secs(if self.scanning || self.analyzing_cleaner || self.loading_ports {
-            0
-        } else {
-            2
-        }));
+        let busy = self.scanning
+            || self.analyzing_cleaner
+            || self.loading_ports
+            || self.loading_vault
+            || self.gemini_busy;
+        ctx.request_repaint_after(Duration::from_secs(if busy { 0 } else { 2 }));
     }
 }
 
@@ -1527,6 +1731,26 @@ fn current_rss_mb() -> f64 {
     sys.process(pid)
         .map(|p| p.memory() as f64 / (1024.0 * 1024.0))
         .unwrap_or(0.0)
+}
+
+fn parse_start_tab() -> Option<Tab> {
+    let args: Vec<String> = std::env::args().collect();
+    for i in 0..args.len() {
+        if args[i] == "--start-tab" {
+            if let Some(val) = args.get(i + 1) {
+                return match val.to_ascii_lowercase().as_str() {
+                    "overview" => Some(Tab::Overview),
+                    "scanner" => Some(Tab::Scanner),
+                    "ports" => Some(Tab::PortGuard),
+                    "cleaner" => Some(Tab::Cleaner),
+                    "vault" => Some(Tab::VaultStartup),
+                    "assistant" => Some(Tab::Assistant),
+                    _ => None,
+                };
+            }
+        }
+    }
+    None
 }
 
 fn main() -> eframe::Result<()> {

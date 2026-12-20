@@ -3,6 +3,8 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
+pub const DEFAULT_GEMINI_MODEL: &str = "gemini-2.5-flash";
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default)]
 pub struct AegisConfig {
@@ -10,6 +12,8 @@ pub struct AegisConfig {
     pub ransomware_shield: bool,
     pub netguard_active: bool,
     pub webcam_alert: bool,
+    pub gemini_api_key: String,
+    pub gemini_model: String,
 }
 
 impl Default for AegisConfig {
@@ -19,6 +23,8 @@ impl Default for AegisConfig {
             ransomware_shield: true,
             netguard_active: true,
             webcam_alert: true,
+            gemini_api_key: String::new(),
+            gemini_model: DEFAULT_GEMINI_MODEL.to_string(),
         }
     }
 }
@@ -42,6 +48,18 @@ impl AegisConfig {
         fs::rename(tmp, path)?;
         Ok(())
     }
+
+    /// Resolve effective Gemini API key (saved config first, then `GEMINI_API_KEY` env var).
+    pub fn effective_gemini_key(&self) -> Option<String> {
+        let trimmed = self.gemini_api_key.trim();
+        if !trimmed.is_empty() {
+            return Some(trimmed.to_string());
+        }
+        std::env::var("GEMINI_API_KEY")
+            .ok()
+            .map(|v| v.trim().to_string())
+            .filter(|v| !v.is_empty())
+    }
 }
 
 #[cfg(test)]
@@ -58,6 +76,8 @@ mod tests {
             ransomware_shield: true,
             netguard_active: false,
             webcam_alert: true,
+            gemini_api_key: "test-key".to_string(),
+            gemini_model: "gemini-2.5-flash".to_string(),
         };
         custom.save(&cfg_path).unwrap();
         let loaded = AegisConfig::load_or_default(&cfg_path);

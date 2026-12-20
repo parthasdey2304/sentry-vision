@@ -262,8 +262,11 @@ pub fn list_persistence_entries() -> Vec<PersistenceEntry> {
 
 #[cfg(target_os = "windows")]
 fn scan_windows_run_key(key: &str, source: &str, out: &mut Vec<PersistenceEntry>) {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let Ok(output) = std::process::Command::new("reg")
         .args(["query", key])
+        .creation_flags(CREATE_NO_WINDOW)
         .output()
     else {
         return;

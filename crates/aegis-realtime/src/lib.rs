@@ -23,11 +23,64 @@ impl Default for RealtimeConfig {
         if let Some(dl) = dirs::download_dir() {
             watch_paths.push(dl);
         }
+        if let Some(desk) = dirs::desktop_dir() {
+            watch_paths.push(desk);
+        }
+        #[cfg(target_os = "windows")]
+        if let Some(appdata) = dirs::data_dir() {
+            let startup = appdata
+                .join("Microsoft")
+                .join("Windows")
+                .join("Start Menu")
+                .join("Programs")
+                .join("Startup");
+            if startup.exists() {
+                watch_paths.push(startup);
+            }
+        }
         Self {
             watch_paths,
             send_toasts: true,
             max_file_bytes: 256 * 1024 * 1024, // 256 MiB
         }
+    }
+}
+
+/// Check whether a file carries Windows Mark-of-the-Web (`:Zone.Identifier` ADS),
+/// indicating it originated from the internet / browser download.
+pub fn has_mark_of_the_web(path: &Path) -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        let ads_path = format!("{}:Zone.Identifier", path.display());
+        std::fs::metadata(ads_path).is_ok()
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = path;
+        false
+    }
+}
+
+/// Check whether Linux `fanotify` pre-execution permission blocking (`CAP_SYS_ADMIN`)
+/// is likely available. Falls back gracefully to asynchronous `notify` when unprivileged.
+pub fn fanotify_preexec_available() -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        std::fs::read_to_string("/proc/self/status")
+            .ok()
+            .and_then(|s| {
+                s.lines().find(|l| l.starts_with("CapEff:")).and_then(|l| {
+                    let hex_str = l.split_whitespace().nth(1)?;
+                    let caps = u64::from_str_radix(hex_str, 16).ok()?;
+                    // CAP_SYS_ADMIN = bit 21
+                    Some((caps & (1u64 << 21)) != 0)
+                })
+            })
+            .unwrap_or(false)
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        false
     }
 }
 

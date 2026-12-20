@@ -180,3 +180,62 @@ fn edr_ransomware_burst_canary_and_quarantine_end_to_end() {
     let restored = vault.restore(&rec.id, None).unwrap();
     assert_eq!(fs::read(restored).unwrap(), b"quarantine integration payload");
 }
+
+#[test]
+fn startup_files_and_ipc_alert_decision_roundtrip() {
+    use aegis_core::{
+        linux_autostart_desktop_content, macos_launch_agent_plist, AlertAction, IpcRequest,
+        IpcRequestEnvelope, SecurityAlertEvent,
+    };
+    use chrono::Utc;
+    use std::path::Path;
+
+    let desktop = linux_autostart_desktop_content(Path::new("/usr/bin/aegisrust"));
+    assert!(desktop.contains("--minimized"));
+    let plist = macos_launch_agent_plist(Path::new("/Applications/AegisRust.app/Contents/MacOS/aegisrust"));
+    assert!(plist.contains("RunAtLoad"));
+
+    let alert = SecurityAlertEvent {
+        id: "alert-1".to_string(),
+        severity: AlertSeverity::Critical,
+        category: ThreatCategory::RansomwareBehavior,
+        source: "Ransomware Canary".to_string(),
+        app_name: Some("suspect.exe".to_string()),
+        pid: Some(4242),
+        file_path: None,
+        remote_endpoint: None,
+        action_attempted: "Modified decoy canary".to_string(),
+        summary: "Canary mismatch".to_string(),
+        timestamp: Utc::now(),
+    };
+    let alert_json = serde_json::to_string(&alert).unwrap();
+    assert!(alert_json.contains("suspect.exe"));
+
+    let env = IpcRequestEnvelope {
+        token: "a".repeat(64),
+        request: IpcRequest::SubmitDecision {
+            alert_id: "alert-1".to_string(),
+            action: AlertAction::BlockAndKill,
+        },
+    };
+    let env_json = serde_json::to_string(&env).unwrap();
+    let decoded: IpcRequestEnvelope = serde_json::from_str(&env_json).unwrap();
+    assert_eq!(decoded.token.len(), 64);
+}
+
+#[test]
+fn persistence_watcher_detects_settings_change() {
+    use aegis_edr::PersistenceWatcher;
+    let dir = tempfile::tempdir().unwrap();
+    let hosts = dir.path().join("hosts");
+    let startup = dir.path().join("startup");
+    fs::create_dir_all(&startup).unwrap();
+    fs::write(&hosts, b"127.0.0.1 localhost\n").unwrap();
+
+    let mut watcher = PersistenceWatcher::with_paths(vec![hosts.clone()], vec![startup.clone()]);
+    assert!(watcher.check_diff().is_empty());
+    fs::write(&hosts, b"127.0.0.1 localhost\n10.0.0.9 rogue.local\n").unwrap();
+    let alerts = watcher.check_diff();
+    assert_eq!(alerts.len(), 1);
+    assert_eq!(alerts[0].category, ThreatCategory::PersistenceChange);
+}

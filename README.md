@@ -7,7 +7,7 @@
 [![Release](https://img.shields.io/github/v/release/parthasdey2304/sentry-vision?color=FFD60A&label=Release&logo=github&style=for-the-badge)](https://github.com/parthasdey2304/sentry-vision/releases/latest)
 [![Rust](https://img.shields.io/badge/Rust-1.80%2B-000000?logo=rust&logoColor=white&style=for-the-badge)](https://www.rust-lang.org/)
 [![Zero Electron](https://img.shields.io/badge/Electron-NONE-00E676?style=for-the-badge)](#architecture)
-[![Tests](https://img.shields.io/badge/Tests-27%2F27_Passed-00E676?logo=checkmarx&logoColor=black&style=for-the-badge)](#verification)
+[![Tests](https://img.shields.io/badge/Tests-32%2F32_Passed-00E676?logo=checkmarx&logoColor=black&style=for-the-badge)](#verification)
 [![License](https://img.shields.io/badge/License-MIT%20%2F%20Apache--2.0-2E3440?style=for-the-badge)](LICENSE)
 
 <br />
@@ -18,12 +18,12 @@ Pure native desktop app (`eframe`/`egui`) — **zero ElectronJS, zero WebView, z
 <br />
 
 <!-- Primary Action Buttons -->
-<a href="https://github.com/parthasdey2304/sentry-vision/releases/download/v0.2.1/AegisRust-v0.2.1-windows-x86_64.exe">
-  <img src="https://img.shields.io/badge/Download-Windows%20(.exe)-FFD60A?style=for-the-badge&logo=windows&logoColor=black" alt="Download Windows (.exe)" />
+<a href="https://github.com/parthasdey2304/sentry-vision/releases/download/v0.3.0/AegisRust-v0.3.0-windows-x86_64.exe">
+  <img src="https://img.shields.io/badge/Download-Windows%20(.exe)%20v0.3.0-FFD60A?style=for-the-badge&logo=windows&logoColor=black" alt="Download Windows (.exe)" />
 </a>
 &nbsp;
 <a href="https://github.com/parthasdey2304/sentry-vision/releases/download/v0.2.1/AegisRust-v0.2.1-linux-x86_64.deb">
-  <img src="https://img.shields.io/badge/Download-Linux%20(.deb)-00E676?style=for-the-badge&logo=ubuntu&logoColor=black" alt="Download Linux (.deb)" />
+  <img src="https://img.shields.io/badge/Download-Linux%20(.deb)%20v0.2.1-00E676?style=for-the-badge&logo=ubuntu&logoColor=black" alt="Download Linux (.deb)" />
 </a>
 &nbsp;
 <a href="https://github.com/parthasdey2304/sentry-vision/releases/latest">
@@ -52,20 +52,20 @@ Pure native desktop app (`eframe`/`egui`) — **zero ElectronJS, zero WebView, z
 
 ---
 
-## Downloads (`v0.2.1`)
+## Downloads (`v0.3.0`)
 
 | Operating System & CPU | Package | Extension | Size | Status | Install / Run |
 | --- | --- | :---: | :---: | :---: | --- |
-| **Windows `x86_64` (Intel/AMD)** | [`AegisRust-v0.2.1-windows-x86_64.exe`](https://github.com/parthasdey2304/sentry-vision/releases/download/v0.2.1/AegisRust-v0.2.1-windows-x86_64.exe) | `.exe` | `5.24 MB` | ![Verified](https://img.shields.io/badge/Live-00E676?style=flat-square) | Double-click to run (unsigned — click *More info → Run anyway* if SmartScreen prompts) |
-| **Windows `ARM64`** | `AegisRust-v0.2.1-windows-arm64.exe` | `.exe` | — | ![Pending](https://img.shields.io/badge/Pending-FFD60A?style=flat-square) | CI configured in [`.github/workflows/build.yml`](.github/workflows/build.yml) (blocked by GitHub Actions billing lock) |
-| **Linux `x86_64` (Debian/Ubuntu)** | [`AegisRust-v0.2.1-linux-x86_64.deb`](https://github.com/parthasdey2304/sentry-vision/releases/download/v0.2.1/AegisRust-v0.2.1-linux-x86_64.deb) | `.deb` | `4.72 MB` | ![Verified](https://img.shields.io/badge/Live-00E676?style=flat-square) | `sudo dpkg -i AegisRust-v0.2.1-linux-x86_64.deb` |
-| **Linux `ARM64` (Debian/Ubuntu)** | `AegisRust-v0.2.1-linux-arm64.deb` | `.deb` | — | ![Pending](https://img.shields.io/badge/Pending-FFD60A?style=flat-square) | CI configured on `ubuntu-24.04-arm` (blocked by GitHub Actions billing lock) |
-| **macOS `ARM64` (Apple Silicon)** | `AegisRust-v0.2.1-macos-arm64.dmg` | `.dmg` | — | ![Pending](https://img.shields.io/badge/Pending-FFD60A?style=flat-square) | Requires macOS SDKs + `hdiutil`; CI configured (no fake `.dmg` attached) |
-| **macOS `x86_64` (Intel)** | `AegisRust-v0.2.1-macos-x86_64.dmg` | `.dmg` | — | ![Pending](https://img.shields.io/badge/Pending-FFD60A?style=flat-square) | Requires macOS SDKs + `hdiutil`; CI configured (no fake `.dmg` attached) |
+| **Windows `x86_64` (Intel/AMD)** | [`AegisRust-v0.3.0-windows-x86_64.exe`](https://github.com/parthasdey2304/sentry-vision/releases/download/v0.3.0/AegisRust-v0.3.0-windows-x86_64.exe) | `.exe` | `5.38 MB` | ![Verified](https://img.shields.io/badge/Live-00E676?style=flat-square) | Double-click to run (unsigned — click *More info → Run anyway* if SmartScreen prompts) |
+| **Windows `ARM64`** | `AegisRust-v0.3.0-windows-arm64.exe` | `.exe` | — | ![Pending](https://img.shields.io/badge/Pending-FFD60A?style=flat-square) | CI configured in [`.github/workflows/build.yml`](.github/workflows/build.yml) (blocked by GitHub Actions billing lock) |
+| **Linux `x86_64` (Debian/Ubuntu)** | [`AegisRust-v0.2.1-linux-x86_64.deb`](https://github.com/parthasdey2304/sentry-vision/releases/download/v0.2.1/AegisRust-v0.2.1-linux-x86_64.deb) | `.deb` | `4.72 MB` | ![v0.2.1 Live](https://img.shields.io/badge/v0.2.1%20Live-00E676?style=flat-square) | `sudo dpkg -i AegisRust-v0.2.1-linux-x86_64.deb` (`v0.3.0` `.deb` pending disk space on build machine / CI) |
+| **Linux `ARM64` (Debian/Ubuntu)** | `AegisRust-v0.3.0-linux-arm64.deb` | `.deb` | — | ![Pending](https://img.shields.io/badge/Pending-FFD60A?style=flat-square) | CI configured on `ubuntu-24.04-arm` (blocked by GitHub Actions billing lock) |
+| **macOS `ARM64` (Apple Silicon)** | `AegisRust-v0.3.0-macos-arm64.dmg` | `.dmg` | — | ![Pending](https://img.shields.io/badge/Pending-FFD60A?style=flat-square) | Requires macOS SDKs + `hdiutil`; CI configured (no fake `.dmg` attached) |
+| **macOS `x86_64` (Intel)** | `AegisRust-v0.3.0-macos-x86_64.dmg` | `.dmg` | — | ![Pending](https://img.shields.io/badge/Pending-FFD60A?style=flat-square) | Requires macOS SDKs + `hdiutil`; CI configured (no fake `.dmg` attached) |
 
-> **SHA-256 Checksums (`v0.2.1`):**
-> - Windows `.exe`: `6abf183c60093d1e35159f3c31dbd6bf6c0ae79dbe224940f816c0d7776d5ed7`
-> - Linux `.deb`: `4ce30364eaeea352f4e2dff967396afe3712973faf4215fc18cdf08fea05bf36`
+> **SHA-256 Checksums:**
+> - Windows `v0.3.0` `.exe`: `3786a40224ac376f8915f9c8a284cc03a641396a3776df5c9c2ecbae0bb3a502`
+> - Linux `v0.2.1` `.deb`: `4ce30364eaeea352f4e2dff967396afe3712973faf4215fc18cdf08fea05bf36`
 
 ---
 
@@ -223,8 +223,8 @@ cargo check -p aegis-signatures --features lmdb,yara
 
 | Platform | Test Suite | Release Binaries | Notes |
 | --- | --- | --- | --- |
-| **Windows `x86_64`** (`stable-x86_64-pc-windows-gnu`) | **27/27 passed** (18 unit + 9 integration) | `aegisrust.exe` (`5.24 MB`), `aegis-cli.exe`, `aegis-daemon.exe` | **0 errors, 0 warnings**; all 6 live screenshots verified |
-| **Linux `x86_64`** (WSL `Ubuntu-24.04`) | **27/27 passed** (18 unit + 9 integration) | `AegisRust-v0.2.1-linux-x86_64.deb` (`4.72 MB`) | **0 errors, 0 warnings**; `aegis-cli status` verified (`version: "0.2.1"`) |
+| **Windows `x86_64`** (`stable-x86_64-pc-windows-gnu`) | **32/32 passed** (21 unit + 11 integration) | `aegisrust.exe` (`5.38 MB`), `aegis-cli.exe`, `aegis-daemon.exe` | **0 errors, 0 warnings**; all 5 `v0.3.0` tab screenshots verified (`~130.9 MB` RAM RSS) |
+| **Linux `x86_64`** (WSL `Ubuntu-24.04`) | **27/27 passed** (`v0.2.1` verified) | `AegisRust-v0.2.1-linux-x86_64.deb` (`4.72 MB`) | `v0.3.0` `.deb` pending build-host disk space on `C:` (or CI billing unlock) |
 
 ---
 

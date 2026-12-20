@@ -1,9 +1,9 @@
 use aegis_cleaner::{analyze_categories, default_categories};
 use aegis_core::{
-    default_ipc_endpoint, load_or_create_ipc_token, verify_ipc_token, AegisPaths, IpcRequest,
-    IpcRequestEnvelope, IpcResponse, ShieldStatus,
+    default_ipc_endpoint, load_or_create_ipc_token, verify_ipc_token, AegisPaths, AlertAction,
+    IpcRequest, IpcRequestEnvelope, IpcResponse, SecurityAlertEvent, ShieldStatus,
 };
-use aegis_netguard::list_ports_and_alerts;
+use aegis_netguard::{block_app_outbound, kill_process, list_ports_and_alerts, unblock_app_outbound};
 use aegis_quarantine::QuarantineVault;
 use aegis_realtime::{RealtimeConfig, RealtimeGuard};
 use aegis_signatures::ScanEngine;
@@ -23,6 +23,7 @@ struct DaemonState {
     engine: Arc<ScanEngine>,
     vault: QuarantineVault,
     ipc_token: String,
+    alerts: std::sync::Mutex<Vec<SecurityAlertEvent>>,
     realtime_guard: AtomicBool,
     ransomware_shield: AtomicBool,
     netguard_active: AtomicBool,
@@ -117,6 +118,62 @@ impl DaemonState {
                     message: format!("{key}={enabled}"),
                 }
             }
+            IpcRequest::PollAlerts => {
+                let events = self
+                    .alerts
+                    .lock()
+                    .map(|l| l.clone())
+                    .unwrap_or_default();
+                IpcResponse::Alerts { events }
+            }
+            IpcRequest::SubmitDecision { alert_id, action } => {
+                let removed = self
+                    .alerts
+                    .lock()
+                    .ok()
+                    .and_then(|mut list| {
+                        let pos = list.iter().position(|a| a.id == alert_id)?;
+                        Some(list.remove(pos))
+                    });
+                let msg = match (removed, action) {
+                    (Some(ev), AlertAction::BlockAndKill) => {
+                        if let Some(pid) = ev.pid {
+                            match kill_process(pid) {
+                                Ok(()) => format!("Terminated PID {pid}"),
+                                Err(e) => e,
+                            }
+                        } else {
+                            "Blocked alert (no active PID)".to_string()
+                        }
+                    }
+                    (Some(ev), AlertAction::QuarantineFile) => {
+                        if let Some(path) = ev.file_path {
+                            match self.vault.quarantine_file(&path, ev.summary, ev.category) {
+                                Ok(rec) => format!("Quarantined as {}", rec.id),
+                                Err(e) => e.to_string(),
+                            }
+                        } else {
+                            "No file path associated with alert".to_string()
+                        }
+                    }
+                    (Some(_), AlertAction::AllowOnce) => "Allowed once".to_string(),
+                    (Some(_), AlertAction::TrustApp) => "Marked app trusted".to_string(),
+                    (None, _) => format!("Alert {alert_id} not found"),
+                };
+                IpcResponse::DecisionApplied {
+                    alert_id,
+                    action,
+                    message: msg,
+                }
+            }
+            IpcRequest::BlockApp { exe_path } => match block_app_outbound(&exe_path) {
+                Ok(message) => IpcResponse::Ok { message },
+                Err(message) => IpcResponse::Error { message },
+            },
+            IpcRequest::UnblockApp { exe_path } => match unblock_app_outbound(&exe_path) {
+                Ok(message) => IpcResponse::Ok { message },
+                Err(message) => IpcResponse::Error { message },
+            },
             IpcRequest::Shutdown => {
                 self.shutdown.notify_waiters();
                 IpcResponse::Ok {
@@ -168,6 +225,7 @@ async fn main() -> Result<()> {
         engine: Arc::clone(&engine),
         vault,
         ipc_token,
+        alerts: std::sync::Mutex::new(Vec::new()),
         realtime_guard: AtomicBool::new(true),
         ransomware_shield: AtomicBool::new(true),
         netguard_active: AtomicBool::new(true),
@@ -184,6 +242,29 @@ async fn main() -> Result<()> {
             tokio::spawn(async move {
                 while let Some(finding) = g.findings_rx.recv().await {
                     st.threats_blocked.fetch_add(1, Ordering::Relaxed);
+                    if let Ok(mut list) = st.alerts.lock() {
+                        list.insert(
+                            0,
+                            SecurityAlertEvent {
+                                id: format!("rt-{}", chrono::Utc::now().timestamp_millis()),
+                                severity: finding.severity,
+                                category: finding.category,
+                                source: "Download Guard".to_string(),
+                                app_name: finding
+                                    .path
+                                    .file_name()
+                                    .and_then(|n| n.to_str())
+                                    .map(|s| s.to_string()),
+                                pid: None,
+                                file_path: Some(finding.path.clone()),
+                                remote_endpoint: None,
+                                action_attempted: "Suspicious file landed on disk".to_string(),
+                                summary: finding.reasons.join("; "),
+                                timestamp: finding.scanned_at,
+                            },
+                        );
+                        list.truncate(100);
+                    }
                     warn!(
                         "realtime threat detected: {} ({:?})",
                         finding.path.display(),

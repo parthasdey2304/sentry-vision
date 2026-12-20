@@ -71,19 +71,22 @@ pub fn list_ports_and_alerts() -> Vec<PortEntry> {
     let mut entries = Vec::with_capacity(sockets.len());
     for sock in sockets {
         let pid = sock.associated_pids.first().copied();
-        let (proc_name, cmdline) = pid
+        let (proc_name, exe_path, cmdline) = pid
             .and_then(|p| sys.process(Pid::from_u32(p)))
             .map(|proc_info| {
                 let name = proc_info.name().to_string_lossy().to_string();
+                let exe = proc_info
+                    .exe()
+                    .map(|p| p.display().to_string());
                 let cmd = proc_info
                     .cmd()
                     .iter()
                     .map(|s| s.to_string_lossy())
                     .collect::<Vec<_>>()
                     .join(" ");
-                (Some(name), cmd)
+                (Some(name), exe, cmd)
             })
-            .unwrap_or((None, String::new()));
+            .unwrap_or((None, None, String::new()));
 
         let (protocol, local_addr, local_port, remote_addr, remote_port, state) =
             match sock.protocol_socket_info {
@@ -141,6 +144,7 @@ pub fn list_ports_and_alerts() -> Vec<PortEntry> {
             state,
             pid,
             process_name: proc_name,
+            exe_path,
             suspicious_reasons,
             severity,
         });
@@ -190,6 +194,82 @@ pub fn detect_sniffers() -> Vec<String> {
         }
     }
     alerts
+}
+
+/// Enforce an OS outbound firewall block rule for `exe_path`.
+/// Requires Administrator (`netsh advfirewall`) on Windows or root/`CAP_NET_ADMIN` on Linux.
+#[cfg(target_os = "windows")]
+pub fn block_app_outbound(exe_path: &str) -> Result<String, String> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let rule_name = firewall_rule_name(exe_path);
+    let output = std::process::Command::new("netsh")
+        .args([
+            "advfirewall",
+            "firewall",
+            "add",
+            "rule",
+            &format!("name={rule_name}"),
+            "dir=out",
+            "action=block",
+            &format!("program={exe_path}"),
+            "enable=yes",
+        ])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .map_err(|e| format!("failed to run netsh: {e}"))?;
+    if output.status.success() {
+        Ok(format!("Windows Firewall outbound block added: {rule_name}"))
+    } else {
+        let err = String::from_utf8_lossy(&output.stdout).trim().to_string();
+        Err(format!("Requires Administrator privileges to block via Windows Firewall: {err}"))
+    }
+}
+
+#[cfg(target_os = "windows")]
+pub fn unblock_app_outbound(exe_path: &str) -> Result<String, String> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let rule_name = firewall_rule_name(exe_path);
+    let output = std::process::Command::new("netsh")
+        .args([
+            "advfirewall",
+            "firewall",
+            "delete",
+            "rule",
+            &format!("name={rule_name}"),
+        ])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .map_err(|e| format!("failed to run netsh: {e}"))?;
+    if output.status.success() {
+        Ok(format!("Removed Windows Firewall rule: {rule_name}"))
+    } else {
+        Err("Requires Administrator privileges or rule not found".to_string())
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn block_app_outbound(exe_path: &str) -> Result<String, String> {
+    Err(format!(
+        "OS outbound firewall blocking for '{exe_path}' requires root/CAP_NET_ADMIN (nftables/iptables on Linux, pf on macOS)."
+    ))
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn unblock_app_outbound(exe_path: &str) -> Result<String, String> {
+    Err(format!(
+        "Removing OS firewall rule for '{exe_path}' requires root/CAP_NET_ADMIN."
+    ))
+}
+
+#[cfg(target_os = "windows")]
+fn firewall_rule_name(exe_path: &str) -> String {
+    let base = std::path::Path::new(exe_path)
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("app");
+    format!("AegisRust Block {base}")
 }
 
 /// Terminate a process by PID after explicit user confirmation in CLI/GUI.

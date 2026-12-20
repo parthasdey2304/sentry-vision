@@ -1,3 +1,6 @@
+pub mod persistence;
+pub use persistence::PersistenceWatcher;
+
 use aegis_core::{AlertSeverity, ThreatCategory};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};

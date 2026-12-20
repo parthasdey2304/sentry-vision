@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod blocker;
 mod gemini;
 mod icons;
 mod theme;
@@ -87,6 +88,7 @@ struct ActivePopup {
     event: SecurityAlertEvent,
     opened_at: Instant,
     countdown_secs: u64,
+    suspended_pid: Option<u32>,
 }
 
 struct SystemTelemetry {
@@ -371,6 +373,34 @@ impl AegisApp {
             }
         });
 
+        // Background active process LOLBin / ransomware command-line blocker (cached sysinfo, 3s poll).
+        let guard_tx = bg_tx.clone();
+        let guard_trusted = Arc::new(Mutex::new(config.trusted_apps.clone()));
+        let guard_trusted_bg = Arc::clone(&guard_trusted);
+        let guard_active = Arc::clone(&realtime_flag);
+        thread::spawn(move || {
+            let mut proc_guard = blocker::ActiveProcessGuard::new();
+            loop {
+                thread::sleep(Duration::from_secs(3));
+                if !guard_active.load(Ordering::Relaxed) {
+                    continue;
+                }
+                let trusted = guard_trusted_bg
+                    .lock()
+                    .map(|l| l.clone())
+                    .unwrap_or_default();
+                for ev in proc_guard.scan_once(&trusted) {
+                    let _ = guard_tx.send(BgMessage::IdsAlert(IdsEvent {
+                        at: Local::now(),
+                        severity: ev.severity,
+                        source: ev.source.clone(),
+                        message: format!("{} — {}", ev.action_attempted, ev.summary),
+                    }));
+                    let _ = guard_tx.send(BgMessage::PopupAlert(ev));
+                }
+            }
+        });
+
         let default_scan = paths
             .downloads_dir
             .as_ref()
@@ -592,26 +622,47 @@ impl AegisApp {
         });
     }
 
-    fn handle_popup_decision(&mut self, event: SecurityAlertEvent, action: AlertAction) {
+    fn handle_popup_decision(
+        &mut self,
+        ctx: &egui::Context,
+        event: SecurityAlertEvent,
+        action: AlertAction,
+        suspended_pid: Option<u32>,
+    ) {
         self.active_popup = None;
+        ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(egui::WindowLevel::Normal));
+        let silent = self.config.gaming_silent_mode;
         match action {
             AlertAction::BlockAndKill => {
-                if let Some(pid) = event.pid {
+                if let Some(pid) = event.pid.or(suspended_pid) {
                     match kill_process(pid) {
-                        Ok(()) => self.notify(format!("Blocked & terminated PID {pid}."), GREEN),
+                        Ok(()) => {
+                            let msg = format!("Blocked & terminated PID {pid}.");
+                            self.notify(msg.clone(), GREEN);
+                            blocker::send_os_toast("AegisRust Blocked a Threat", &msg, silent);
+                        }
                         Err(e) => self.notify(format!("Kill failed: {e}"), RED),
                     }
                 } else {
                     self.notify("Alert blocked.", GREEN);
+                    blocker::send_os_toast("AegisRust Blocked Alert", &event.action_attempted, silent);
                 }
             }
             AlertAction::QuarantineFile => {
+                if let Some(pid) = event.pid.or(suspended_pid) {
+                    let _ = kill_process(pid);
+                }
                 if let Some(path) = event.file_path {
                     match QuarantineVault::open(self.paths.quarantine_dir.clone())
                         .and_then(|v| v.quarantine_file(&path, event.summary, event.category))
                     {
                         Ok(_) => {
                             self.notify("Encrypted & quarantined flagged file.", GREEN);
+                            blocker::send_os_toast(
+                                "File Quarantined",
+                                &format!("Isolated {} in AES-256-GCM vault.", path.display()),
+                                silent,
+                            );
                             self.refresh_vault_and_persistence();
                         }
                         Err(e) => self.notify(format!("Quarantine failed: {e}"), RED),
@@ -619,15 +670,21 @@ impl AegisApp {
                 }
             }
             AlertAction::AllowOnce => {
-                self.notify("Allowed once.", AMBER);
+                if let Some(pid) = suspended_pid {
+                    let _ = blocker::resume_process(pid);
+                }
+                self.notify("Allowed once and resumed.", AMBER);
             }
             AlertAction::TrustApp => {
+                if let Some(pid) = suspended_pid {
+                    let _ = blocker::resume_process(pid);
+                }
                 if let Some(name) = event.app_name {
                     if !self.config.trusted_apps.contains(&name) {
                         self.config.trusted_apps.push(name.clone());
                         self.persist_config();
                     }
-                    self.notify(format!("Added '{name}' to trusted apps."), GREEN);
+                    self.notify(format!("Added '{name}' to trusted apps & resumed."), GREEN);
                 }
             }
         }
@@ -698,8 +755,19 @@ impl AegisApp {
                     self.scanning = false;
                     if threats == 0 {
                         self.notify("Health check complete — zero threats detected.", GREEN);
+                        blocker::send_os_toast(
+                            "Health Check Complete",
+                            "Zero threats detected on your PC.",
+                            self.config.gaming_silent_mode,
+                        );
                     } else {
-                        self.notify(format!("Scan flagged {threats} threat(s)!"), RED);
+                        let msg = format!("Scan flagged {threats} threat(s)!");
+                        self.notify(msg.clone(), RED);
+                        blocker::send_os_toast(
+                            "AegisRust Threat Alert",
+                            &format!("{msg} Open Protection to quarantine."),
+                            false,
+                        );
                         self.push_ids_event(IdsEvent {
                             at: Local::now(),
                             severity: AlertSeverity::High,
@@ -724,14 +792,17 @@ impl AegisApp {
                 BgMessage::BoostDone(res) => {
                     self.boosting = false;
                     self.telemetry = collect_telemetry();
-                    self.notify(
-                        format!(
-                            "Boosted! Freed {} ({} files) • Memory {}%",
-                            format_bytes(res.reclaimed_bytes),
-                            res.removed_files,
-                            self.telemetry.mem_usage_pct
-                        ),
-                        GREEN,
+                    let msg = format!(
+                        "Boosted! Freed {} ({} files) • Memory {}%",
+                        format_bytes(res.reclaimed_bytes),
+                        res.removed_files,
+                        self.telemetry.mem_usage_pct
+                    );
+                    self.notify(msg.clone(), GREEN);
+                    blocker::send_os_toast(
+                        "AegisRust PC Boost",
+                        &msg,
+                        self.config.gaming_silent_mode,
                     );
                     self.push_ids_event(IdsEvent {
                         at: Local::now(),
@@ -804,12 +875,38 @@ impl AegisApp {
                                 continue;
                             }
                         }
+                        // Actively freeze/suspend offending process right away (McAfee/Quick Heal style).
+                        let suspended_pid = ev.pid.and_then(|pid| {
+                            if blocker::suspend_process(pid).is_ok() {
+                                Some(pid)
+                            } else {
+                                None
+                            }
+                        });
+                        blocker::send_os_toast(
+                            "AegisRust Stopped a Suspicious Action",
+                            &format!(
+                                "{}{}",
+                                ev.action_attempted,
+                                suspended_pid
+                                    .map(|p| format!(" (PID {p} paused)"))
+                                    .unwrap_or_default()
+                            ),
+                            false,
+                        );
                         ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+                        ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(
+                            egui::WindowLevel::AlwaysOnTop,
+                        ));
+                        ctx.send_viewport_cmd(egui::ViewportCommand::RequestUserAttention(
+                            egui::UserAttentionType::Critical,
+                        ));
                         ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
                         self.active_popup = Some(ActivePopup {
                             event: ev,
                             opened_at: Instant::now(),
                             countdown_secs: 30,
+                            suspended_pid,
                         });
                     }
                 }
@@ -822,13 +919,13 @@ impl AegisApp {
 
         let expired_event = self.active_popup.as_ref().and_then(|p| {
             if p.opened_at.elapsed().as_secs() >= p.countdown_secs {
-                Some(p.event.clone())
+                Some((p.event.clone(), p.suspended_pid))
             } else {
                 None
             }
         });
-        if let Some(ev) = expired_event {
-            self.handle_popup_decision(ev, AlertAction::BlockAndKill);
+        if let Some((ev, spid)) = expired_event {
+            self.handle_popup_decision(ctx, ev, AlertAction::BlockAndKill, spid);
         }
 
         let active_threats = self.findings.len()
@@ -2841,6 +2938,7 @@ impl AegisApp {
             return;
         };
         let ev = popup.event.clone();
+        let spid = popup.suspended_pid;
         let remaining = popup
             .countdown_secs
             .saturating_sub(popup.opened_at.elapsed().as_secs());
@@ -2880,6 +2978,15 @@ impl AegisApp {
                         .color(TEXT_PRIMARY),
                 );
             }
+            if let Some(pid) = spid {
+                ui.label(
+                    RichText::new(format!("STOPPED: PID {pid} is frozen until you decide."))
+                        .monospace()
+                        .strong()
+                        .size(11.5)
+                        .color(RED),
+                );
+            }
             ui.add_space(6.0);
             ui.label(
                 RichText::new(format!("Auto-blocking in {remaining}s..."))
@@ -2905,7 +3012,7 @@ impl AegisApp {
         });
 
         if let Some(action) = decision {
-            self.handle_popup_decision(ev, action);
+            self.handle_popup_decision(ctx, ev, action, spid);
         }
     }
 
@@ -3442,6 +3549,14 @@ fn notify_existing_instance() -> bool {
     false
 }
 
+fn load_app_icon() -> egui::IconData {
+    egui::IconData {
+        rgba: include_bytes!("../../../assets/icon_64.rgba").to_vec(),
+        width: 64,
+        height: 64,
+    }
+}
+
 fn main() -> eframe::Result<()> {
     let (minimized, start_tab) = parse_cli_flags();
     if start_tab.is_none() && notify_existing_instance() {
@@ -3451,6 +3566,7 @@ fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("AegisRust PC Manager")
+            .with_icon(load_app_icon())
             .with_inner_size([520.0, 760.0])
             .with_min_inner_size([460.0, 640.0]),
         ..Default::default()

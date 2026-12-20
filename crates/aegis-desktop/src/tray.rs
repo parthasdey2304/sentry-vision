@@ -21,59 +21,37 @@ mod inner {
     use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
     use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 
+    const BASE_ICON_RGBA: &[u8] = include_bytes!("../../../assets/icon_64.rgba");
+
     fn make_badge_icon(status: TrayStatus) -> Icon {
-        let size = 32usize;
-        let mut rgba = vec![0u8; size * size * 4];
-        let (tl, tr, bl, br) = match status {
-            TrayStatus::Protected => (
-                (56u8, 189u8, 248u8),
-                (52u8, 211u8, 153u8),
-                (74u8, 222u8, 128u8),
-                (96u8, 165u8, 250u8),
-            ),
-            TrayStatus::Scanning => (
-                (107u8, 213u8, 255u8),
-                (56u8, 189u8, 248u8),
-                (96u8, 165u8, 250u8),
-                (34u8, 211u8, 238u8),
-            ),
-            TrayStatus::Warning => (
-                (247u8, 201u8, 72u8),
-                (251u8, 191u8, 36u8),
-                (245u8, 158u8, 11u8),
-                (253u8, 224u8, 71u8),
-            ),
-            TrayStatus::Threat => (
-                (255u8, 90u8, 95u8),
-                (239u8, 68u8, 68u8),
-                (220u8, 38u8, 38u8),
-                (248u8, 113u8, 113u8),
-            ),
+        let size = 64usize;
+        let mut rgba = BASE_ICON_RGBA.to_vec();
+        // Add a crisp circular status dot in the bottom-right corner for Warning/Threat/Scanning.
+        let dot = match status {
+            TrayStatus::Protected => None,
+            TrayStatus::Scanning => Some((107u8, 213u8, 255u8)),
+            TrayStatus::Warning => Some((247u8, 201u8, 72u8)),
+            TrayStatus::Threat => Some((255u8, 90u8, 95u8)),
         };
-        let draw_petal = |x: usize, y: usize, cx: f32, cy: f32| -> bool {
-            let dx = (x as f32 - cx).abs();
-            let dy = (y as f32 - cy).abs();
-            dx <= 6.2 && dy <= 6.2 && (dx * dx + dy * dy <= 58.0)
-        };
-        for y in 0..size {
-            for x in 0..size {
-                let idx = (y * size + x) * 4;
-                let color = if draw_petal(x, y, 8.5, 8.5) {
-                    Some(tl)
-                } else if draw_petal(x, y, 22.5, 8.5) {
-                    Some(tr)
-                } else if draw_petal(x, y, 8.5, 22.5) {
-                    Some(bl)
-                } else if draw_petal(x, y, 22.5, 22.5) {
-                    Some(br)
-                } else {
-                    None
-                };
-                if let Some((r, g, b)) = color {
-                    rgba[idx] = r;
-                    rgba[idx + 1] = g;
-                    rgba[idx + 2] = b;
-                    rgba[idx + 3] = 255;
+        if let Some((dr, dg, db)) = dot {
+            let (cx, cy) = (51i32, 51i32);
+            for y in 36..size {
+                for x in 36..size {
+                    let dx = x as i32 - cx;
+                    let dy = y as i32 - cy;
+                    let d2 = dx * dx + dy * dy;
+                    let idx = (y * size + x) * 4;
+                    if d2 <= 10 * 10 {
+                        rgba[idx] = dr;
+                        rgba[idx + 1] = dg;
+                        rgba[idx + 2] = db;
+                        rgba[idx + 3] = 255;
+                    } else if d2 <= 13 * 13 {
+                        rgba[idx] = 15;
+                        rgba[idx + 1] = 22;
+                        rgba[idx + 2] = 34;
+                        rgba[idx + 3] = 255;
+                    }
                 }
             }
         }
@@ -119,7 +97,7 @@ mod inner {
                 TrayStatus::Protected => "AegisRust PC Manager — Protected",
                 TrayStatus::Scanning => "AegisRust PC Manager — Scanning...",
                 TrayStatus::Warning => "AegisRust PC Manager — Attention Required",
-                TrayStatus::Threat => "AegisRust PC Manager — Threat Detected!",
+                TrayStatus::Threat => "AegisRust PC Manager — Threat Blocked!",
             };
             let _ = self.tray.set_tooltip(Some(tip));
         }

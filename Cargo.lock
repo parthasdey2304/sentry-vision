@@ -210,6 +210,7 @@ dependencies = [
  "chrono",
  "dirs",
  "eframe",
+ "notify-rust",
  "rfd",
  "serde_json",
  "sysinfo",
@@ -230,6 +231,15 @@ dependencies = [
  "sha2 0.10.9",
  "sysinfo",
  "tempfile",
+]
+
+[[package]]
+name = "aegis-installer"
+version = "0.3.0"
+dependencies = [
+ "dirs",
+ "eframe",
+ "rfd",
 ]
 
 [[package]]

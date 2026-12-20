@@ -1,0 +1,18 @@
+[package]
+name = "aegis-installer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "AegisRust-Setup"
+path = "src/main.rs"
+
+[features]
+default = []
+bundle = []
+
+[dependencies]
+eframe.workspace = true
+rfd.workspace = true
+dirs.workspace = true

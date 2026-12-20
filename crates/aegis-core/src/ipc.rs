@@ -1,4 +1,8 @@
-use crate::types::{CleanerCategorySummary, PortEntry, QuarantineRecord, ScanFinding, ShieldStatus};
+use crate::types::{
+    AlertSeverity, CleanerCategorySummary, PortEntry, QuarantineRecord, ScanFinding, ShieldStatus,
+    ThreatCategory,
+};
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io;
@@ -19,6 +23,32 @@ pub fn default_ipc_endpoint() -> String {
         }
         "/tmp/aegisrust-daemon.sock".to_string()
     }
+}
+
+/// Real-time security alert pushed from daemon/guards to the interactive pop-up modal.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SecurityAlertEvent {
+    pub id: String,
+    pub severity: AlertSeverity,
+    pub category: ThreatCategory,
+    pub source: String,
+    pub app_name: Option<String>,
+    pub pid: Option<u32>,
+    pub file_path: Option<PathBuf>,
+    pub remote_endpoint: Option<String>,
+    pub action_attempted: String,
+    pub summary: String,
+    pub timestamp: DateTime<Utc>,
+}
+
+/// User decision sent back from the interactive pop-up modal to enforce immediately.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AlertAction {
+    BlockAndKill,
+    QuarantineFile,
+    AllowOnce,
+    TrustApp,
 }
 
 /// Authenticated IPC request wrapper preventing unauthorized local processes
@@ -71,7 +101,6 @@ fn fill_os_random(buf: &mut [u8]) -> io::Result<()> {
 
 #[cfg(not(unix))]
 fn fill_os_random(buf: &mut [u8]) -> io::Result<()> {
-    // Deterministic fallback-free CSPRNG using OS UUID v4 entropy (backed by BCryptGenRandom on Windows).
     use sha2::{Digest, Sha256};
     let mut hasher = Sha256::new();
     let now = std::time::SystemTime::now()
@@ -109,6 +138,10 @@ pub enum IpcRequest {
     ShredQuarantine { id: String },
     AnalyzeCleaner,
     SetShieldToggle { key: String, enabled: bool },
+    PollAlerts,
+    SubmitDecision { alert_id: String, action: AlertAction },
+    BlockApp { exe_path: String },
+    UnblockApp { exe_path: String },
     Shutdown,
 }
 
@@ -121,6 +154,8 @@ pub enum IpcResponse {
     Ports { entries: Vec<PortEntry> },
     Quarantine { records: Vec<QuarantineRecord> },
     Cleaner { categories: Vec<CleanerCategorySummary> },
+    Alerts { events: Vec<SecurityAlertEvent> },
+    DecisionApplied { alert_id: String, action: AlertAction, message: String },
     Ok { message: String },
     Error { message: String },
 }

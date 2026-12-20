@@ -15,7 +15,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.2.1"
+version = "0.3.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 
@@ -54,6 +54,7 @@ ed25519-dalek = { version = "2.1", default-features = false, features = ["std"] 
 eframe = "0.31"
 rfd = "0.15"
 ureq = { version = "2.12", default-features = false, features = ["tls", "json"] }
+tray-icon = "0.19"
 heed = "0.23"
 yara-x = "1.25"
 tempfile = "3.15"

@@ -108,6 +108,7 @@ pub struct PortEntry {
     pub state: String,
     pub pid: Option<u32>,
     pub process_name: Option<String>,
+    pub exe_path: Option<String>,
     pub suspicious_reasons: Vec<String>,
     pub severity: AlertSeverity,
 }

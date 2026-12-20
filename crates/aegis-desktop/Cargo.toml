@@ -11,6 +11,7 @@ path = "src/main.rs"
 [dependencies]
 aegis-core.workspace = true
 aegis-signatures.workspace = true
+aegis-edr.workspace = true
 aegis-quarantine.workspace = true
 aegis-realtime.workspace = true
 aegis-netguard.workspace = true

@@ -1,0 +1,20 @@
+[package]
+name = "aegis-tests"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dev-dependencies]
+aegis-core.workspace = true
+aegis-signatures.workspace = true
+aegis-edr.workspace = true
+aegis-quarantine.workspace = true
+aegis-cleaner.workspace = true
+aegis-netguard.workspace = true
+zip.workspace = true
+ed25519-dalek = { version = "2.1", default-features = false, features = ["std", "rand_core"] }
+rand.workspace = true
+sha2.workspace = true
+hex.workspace = true
+tempfile.workspace = true

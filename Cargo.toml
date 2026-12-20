@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/aegis-core",
     "crates/aegis-signatures",
+    "crates/aegis-edr",
     "crates/aegis-quarantine",
     "crates/aegis-realtime",
     "crates/aegis-netguard",
@@ -10,16 +11,18 @@ members = [
     "crates/aegis-daemon",
     "crates/aegis-cli",
     "crates/aegis-desktop",
+    "crates/aegis-tests",
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 
 [workspace.dependencies]
 aegis-core = { path = "crates/aegis-core" }
 aegis-signatures = { path = "crates/aegis-signatures" }
+aegis-edr = { path = "crates/aegis-edr" }
 aegis-quarantine = { path = "crates/aegis-quarantine" }
 aegis-realtime = { path = "crates/aegis-realtime" }
 aegis-netguard = { path = "crates/aegis-netguard" }
@@ -46,6 +49,8 @@ sysinfo = "0.33"
 clap = { version = "4.5", features = ["derive"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+zip = { version = "2.2", default-features = false, features = ["deflate"] }
+ed25519-dalek = { version = "2.1", default-features = false, features = ["std"] }
 eframe = "0.31"
 rfd = "0.15"
 heed = "0.23"

@@ -88,7 +88,7 @@ jobs:
           cp "target/${{ matrix.target }}/release/aegis-cli" "$STAGE/usr/bin/aegis"
           cp "target/${{ matrix.target }}/release/aegis-daemon" "$STAGE/usr/bin/aegis-daemon"
           chmod 755 "$STAGE/usr/bin/aegisrust" "$STAGE/usr/bin/aegis" "$STAGE/usr/bin/aegis-daemon"
-          cp apps/aegis-gui/src-tauri/icons/icon.png "$STAGE/usr/share/icons/hicolor/256x256/apps/aegisrust.png"
+          cp assets/icon.png "$STAGE/usr/share/icons/hicolor/256x256/apps/aegisrust.png"
           printf '[Desktop Entry]\nName=AegisRust\nExec=aegisrust\nIcon=aegisrust\nTerminal=false\nType=Application\nCategories=System;Security;\n' > "$STAGE/usr/share/applications/aegisrust.desktop"
           printf 'Package: aegisrust\nVersion: %s\nSection: utils\nPriority: optional\nArchitecture: %s\nMaintainer: AegisRust Contributors\nDescription: Ultra-low-RAM cross-platform Rust antivirus, IDS, port guard, and system cleaner.\n' "$VER" "${{ matrix.deb_arch }}" > "$STAGE/DEBIAN/control"
           dpkg-deb --build "$STAGE" "dist/AegisRust-${TAG}-${{ matrix.platform }}.deb"

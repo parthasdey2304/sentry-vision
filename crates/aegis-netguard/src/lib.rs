@@ -221,6 +221,16 @@ pub fn list_persistence_entries() -> Vec<PersistenceEntry> {
                 .join("Startup");
             scan_persistence_dir(&startup, "Windows Startup Folder", &mut entries);
         }
+        scan_windows_run_key(
+            r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run",
+            "Registry HKCU Run",
+            &mut entries,
+        );
+        scan_windows_run_key(
+            r"HKLM\Software\Microsoft\Windows\CurrentVersion\Run",
+            "Registry HKLM Run",
+            &mut entries,
+        );
     }
 
     #[cfg(target_os = "linux")]
@@ -248,6 +258,54 @@ pub fn list_persistence_entries() -> Vec<PersistenceEntry> {
     }
 
     entries
+}
+
+#[cfg(target_os = "windows")]
+fn scan_windows_run_key(key: &str, source: &str, out: &mut Vec<PersistenceEntry>) {
+    let Ok(output) = std::process::Command::new("reg")
+        .args(["query", key])
+        .output()
+    else {
+        return;
+    };
+    if !output.status.success() {
+        return;
+    }
+    let text = String::from_utf8_lossy(&output.stdout);
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with("HKEY_") {
+            continue;
+        }
+        let mut parts = trimmed.splitn(3, "    ");
+        let Some(name) = parts.next() else {
+            continue;
+        };
+        let _reg_type = parts.next();
+        let target = parts.next().unwrap_or("").trim().to_string();
+        let lower = target.to_ascii_lowercase();
+        let suspicious = lower.contains("powershell")
+            || lower.contains("wscript")
+            || lower.contains("mshta")
+            || lower.contains("\\temp\\")
+            || lower.contains("rundll32");
+        out.push(PersistenceEntry {
+            source: source.to_string(),
+            name: name.trim().to_string(),
+            target,
+            severity: if suspicious {
+                AlertSeverity::High
+            } else {
+                AlertSeverity::Info
+            },
+            suspicious,
+            reason: if suspicious {
+                Some("Run key invokes script/LOLBin or Temp path".to_string())
+            } else {
+                None
+            },
+        });
+    }
 }
 
 fn scan_persistence_dir(

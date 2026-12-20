@@ -9,6 +9,7 @@ use aegis_core::{
     AegisConfig, AegisPaths, AlertSeverity, CleanerCategorySummary, PersistenceEntry, PortEntry,
     QuarantineRecord, ScanFinding, ScanReport,
 };
+use aegis_edr::detect_suspicious_process_trees;
 use aegis_netguard::{
     detect_sniffers, kill_process, list_persistence_entries, list_ports_and_alerts,
 };
@@ -405,7 +406,7 @@ impl AegisApp {
             self.last_rss_poll = Instant::now();
         }
 
-        // Periodic lightweight IDS check for packet capture tools (Wireshark / tcpdump / dumpcap).
+        // Periodic lightweight IDS check for packet capture tools & suspicious parent->child process trees.
         if self.netguard_active && self.last_ids_poll.elapsed() >= Duration::from_secs(8) {
             self.last_ids_poll = Instant::now();
             let tx = self.bg_tx.clone();
@@ -416,6 +417,14 @@ impl AegisApp {
                         severity: AlertSeverity::Medium,
                         source: "Sniffer Detector".to_string(),
                         message: alert,
+                    }));
+                }
+                for ev in detect_suspicious_process_trees() {
+                    let _ = tx.send(BgMessage::IdsAlert(IdsEvent {
+                        at: Local::now(),
+                        severity: ev.severity,
+                        source: "EDR Process Tree".to_string(),
+                        message: ev.detail,
                     }));
                 }
             });

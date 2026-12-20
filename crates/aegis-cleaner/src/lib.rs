@@ -48,7 +48,24 @@ pub fn default_categories() -> Vec<CleanerCategorySpec> {
             browser_paths.push(local.join("Google/Chrome/User Data/Default/Cache/Cache_Data"));
             browser_paths.push(local.join("Microsoft/Edge/User Data/Default/Cache/Cache_Data"));
             browser_paths.push(local.join("BraveSoftware/Brave-Browser/User Data/Default/Cache/Cache_Data"));
+            let ff_profiles = local.join("Mozilla/Firefox/Profiles");
+            if let Ok(rd) = fs::read_dir(&ff_profiles) {
+                for entry in rd.flatten() {
+                    browser_paths.push(entry.path().join("cache2/entries"));
+                }
+            }
         }
+        let mut win_update_paths = Vec::new();
+        if let Ok(win_dir) = std::env::var("SystemRoot") {
+            win_update_paths.push(PathBuf::from(&win_dir).join("SoftwareDistribution/Download"));
+        }
+        categories.push(CleanerCategorySpec {
+            id: "windows_update_cache",
+            label: "Windows Update Download Cache",
+            description: "Old downloaded update installers (requires Admin to purge)",
+            paths: win_update_paths,
+            safe_default: false,
+        });
         categories.push(CleanerCategorySpec {
             id: "windows_temp",
             label: "Windows System Temp",
@@ -85,14 +102,31 @@ pub fn default_categories() -> Vec<CleanerCategorySpec> {
             categories.push(CleanerCategorySpec {
                 id: "browser_cache",
                 label: "Browser Cache",
-                description: "Chromium/Google Chrome/Brave HTTP cache directories",
-                paths: vec![
-                    cache.join("google-chrome/Default/Cache"),
-                    cache.join("chromium/Default/Cache"),
-                    cache.join("BraveSoftware/Brave-Browser/Default/Cache"),
-                ],
+                description: "Chrome/Chromium/Brave/Firefox HTTP cache directories",
+                paths: {
+                    let mut p = vec![
+                        cache.join("google-chrome/Default/Cache"),
+                        cache.join("chromium/Default/Cache"),
+                        cache.join("BraveSoftware/Brave-Browser/Default/Cache"),
+                    ];
+                    if let Ok(rd) = fs::read_dir(cache.join("mozilla/firefox")) {
+                        for entry in rd.flatten() {
+                            p.push(entry.path().join("cache2/entries"));
+                        }
+                    }
+                    p
+                },
                 safe_default: true,
             });
+            if let Some(data) = dirs::data_local_dir() {
+                categories.push(CleanerCategorySpec {
+                    id: "linux_trash",
+                    label: "Trash Files",
+                    description: "Deleted files waiting in ~/.local/share/Trash/files",
+                    paths: vec![data.join("Trash/files")],
+                    safe_default: false,
+                });
+            }
         }
     }
 

@@ -1,5 +1,8 @@
 use aegis_cleaner::{analyze_categories, default_categories};
-use aegis_core::{default_ipc_endpoint, AegisPaths, IpcRequest, IpcResponse, ShieldStatus};
+use aegis_core::{
+    default_ipc_endpoint, load_or_create_ipc_token, verify_ipc_token, AegisPaths, IpcRequest,
+    IpcRequestEnvelope, IpcResponse, ShieldStatus,
+};
 use aegis_netguard::list_ports_and_alerts;
 use aegis_quarantine::QuarantineVault;
 use aegis_realtime::{RealtimeConfig, RealtimeGuard};
@@ -19,6 +22,7 @@ struct DaemonState {
     started_at: Instant,
     engine: Arc<ScanEngine>,
     vault: QuarantineVault,
+    ipc_token: String,
     realtime_guard: AtomicBool,
     ransomware_shield: AtomicBool,
     netguard_active: AtomicBool,
@@ -157,11 +161,13 @@ async fn main() -> Result<()> {
         }),
     );
     let vault = QuarantineVault::open(paths.quarantine_dir.clone())?;
+    let ipc_token = load_or_create_ipc_token(&paths.data_dir.join("ipc.token"))?;
 
     let state = Arc::new(DaemonState {
         started_at: Instant::now(),
         engine: Arc::clone(&engine),
         vault,
+        ipc_token,
         realtime_guard: AtomicBool::new(true),
         ransomware_shield: AtomicBool::new(true),
         netguard_active: AtomicBool::new(true),
@@ -209,10 +215,15 @@ where
     let (reader, mut writer) = tokio::io::split(stream);
     let mut lines = BufReader::new(reader).lines();
     while let Ok(Some(line)) = lines.next_line().await {
-        let response = match serde_json::from_str::<IpcRequest>(&line) {
-            Ok(req) => state.handle_request(req),
+        let response = match serde_json::from_str::<IpcRequestEnvelope>(&line) {
+            Ok(env) if verify_ipc_token(&state.ipc_token, &env.token) => {
+                state.handle_request(env.request)
+            }
+            Ok(_) => IpcResponse::Error {
+                message: "unauthorized IPC token".to_string(),
+            },
             Err(e) => IpcResponse::Error {
-                message: format!("invalid request JSON: {e}"),
+                message: format!("invalid authenticated IPC envelope JSON: {e}"),
             },
         };
         if let Ok(mut out) = serde_json::to_string(&response) {

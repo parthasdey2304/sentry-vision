@@ -1,10 +1,13 @@
+pub mod archive;
 pub mod hash_db;
 pub mod rules;
+pub mod updater;
 
 use aegis_core::{
     is_high_entropy, stream_file_metrics, AlertSeverity, BinaryFormat, ScanFinding, ScanReport,
     ScanVerdict, ThreatCategory,
 };
+pub use archive::{is_zip_container, scan_zip_file, scan_zip_reader};
 use chrono::Utc;
 pub use hash_db::{HashDatabase, MmapHashDb};
 use rayon::prelude::*;
@@ -12,10 +15,12 @@ pub use rules::{builtin_rules, is_eicar_payload, scan_preview_rules, HeuristicRu
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+pub use updater::{import_sha256_feed, parse_sha256_hex, verify_bundle_ed25519, HashAllowlist};
 use walkdir::WalkDir;
 
 pub struct ScanEngine {
     hashes: Arc<HashDatabase>,
+    allowlist: Arc<HashAllowlist>,
     rules: Arc<Vec<HeuristicRule>>,
     #[cfg(feature = "yara")]
     yara: Option<Arc<rules::yara_backend::YaraEngine>>,
@@ -31,10 +36,16 @@ impl ScanEngine {
     pub fn new(hashes: HashDatabase) -> Self {
         Self {
             hashes: Arc::new(hashes),
+            allowlist: Arc::new(HashAllowlist::new()),
             rules: Arc::new(builtin_rules()),
             #[cfg(feature = "yara")]
             yara: None,
         }
+    }
+
+    pub fn with_allowlist(mut self, allowlist: HashAllowlist) -> Self {
+        self.allowlist = Arc::new(allowlist);
+        self
     }
 
     pub fn from_hash_db_path(path: &Path) -> std::io::Result<Self> {
@@ -54,7 +65,7 @@ impl ScanEngine {
         self.hashes.count() + self.rules.len()
     }
 
-    /// Scan a single file using fixed 64 KiB streaming I/O + hash + heuristics.
+    /// Scan a single file using fixed 64 KiB streaming I/O + allowlist + hash + rules + archive inspection.
     pub fn scan_file(&self, path: &Path) -> std::io::Result<ScanFinding> {
         let metrics = stream_file_metrics(path)?;
         let mut matched_rules = Vec::new();
@@ -62,6 +73,23 @@ impl ScanEngine {
         let mut verdict = ScanVerdict::Clean;
         let mut severity = AlertSeverity::Info;
         let mut category = ThreatCategory::Clean;
+
+        // Short-circuit allowlisted known-good files to avoid false positives.
+        if self.allowlist.contains(&metrics.sha256_bytes) {
+            return Ok(ScanFinding {
+                path: path.to_path_buf(),
+                sha256: metrics.sha256,
+                size_bytes: metrics.size_bytes,
+                entropy: (metrics.entropy * 100.0).round() / 100.0,
+                binary_format: metrics.binary_format.as_str().to_string(),
+                verdict: ScanVerdict::Clean,
+                severity: AlertSeverity::Info,
+                category: ThreatCategory::Clean,
+                matched_rules: vec!["ALLOWLISTED".to_string()],
+                reasons: vec!["Matched benign SHA-256 allowlist".to_string()],
+                scanned_at: Utc::now(),
+            });
+        }
 
         if self.hashes.contains(&metrics.sha256_bytes) {
             verdict = ScanVerdict::Malicious;
@@ -83,6 +111,24 @@ impl ScanEngine {
                 verdict = ScanVerdict::Malicious;
             } else if matches!(verdict, ScanVerdict::Clean) {
                 verdict = ScanVerdict::Suspicious;
+            }
+        }
+
+        // Safe bounded inspection of ZIP / Office / JAR / APK containers (with zip-bomb limits).
+        if is_zip_container(path, &metrics.preview) {
+            let archive_out = scan_zip_file(path, &self.rules);
+            for hit in archive_out.matches {
+                matched_rules.push(hit.rule_name);
+                reasons.push(hit.description);
+                if hit.severity > severity {
+                    severity = hit.severity;
+                    category = hit.category;
+                }
+                if matches!(hit.severity, AlertSeverity::Critical | AlertSeverity::High) {
+                    verdict = ScanVerdict::Malicious;
+                } else if matches!(verdict, ScanVerdict::Clean) {
+                    verdict = ScanVerdict::Suspicious;
+                }
             }
         }
 

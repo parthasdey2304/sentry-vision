@@ -16,6 +16,8 @@ hex.workspace = true
 rayon.workspace = true
 walkdir.workspace = true
 chrono.workspace = true
+zip.workspace = true
+ed25519-dalek.workspace = true
 anyhow = { workspace = true, optional = true }
 heed = { workspace = true, optional = true }
 yara-x = { workspace = true, optional = true }

@@ -9,7 +9,10 @@ pub use analyzer::{
     BinaryFormat, FileMetrics,
 };
 pub use config::AegisConfig;
-pub use ipc::{default_ipc_endpoint, IpcRequest, IpcResponse};
+pub use ipc::{
+    default_ipc_endpoint, load_or_create_ipc_token, verify_ipc_token, IpcRequest,
+    IpcRequestEnvelope, IpcResponse,
+};
 pub use paths::AegisPaths;
 pub use types::{
     AlertSeverity, CleanerCategorySummary, CleanerEntry, PersistenceEntry, PortEntry,

@@ -12,7 +12,7 @@
 
 <br />
 
-**Ultra-low-RAM, cross-platform Rust antivirus, behavioral EDR, port guard, encrypted quarantine vault, and system cleaner.**  
+**Always-on, ultra-low-RAM cross-platform Rust antivirus, behavioral EDR, outbound firewall guard, encrypted quarantine vault, system cleaner, and Gemini AI security assistant.**  
 Pure native desktop app (`eframe`/`egui`) — **zero ElectronJS, zero WebView, zero Node.js runtime.**
 
 <br />
@@ -32,6 +32,10 @@ Pure native desktop app (`eframe`/`egui`) — **zero ElectronJS, zero WebView, z
 
 <br />
 
+<a href="#live-screenshots">
+  <img src="https://img.shields.io/badge/Screenshots-Gallery-1B2028?style=flat-square&logo=image" alt="Screenshots" />
+</a>
+&nbsp;
 <a href="https://github.com/parthasdey2304/sentry-vision/releases">
   <img src="https://img.shields.io/badge/All%20Releases-View%20Notes-1B2028?style=flat-square&logo=github" alt="All Releases" />
 </a>
@@ -52,13 +56,45 @@ Pure native desktop app (`eframe`/`egui`) — **zero ElectronJS, zero WebView, z
 
 ---
 
+## Live Screenshots (`v0.3.0`)
+
+<p align="center">
+  <img src="assets/screenshots/overview.png" alt="AegisRust Overview & Active Shield" width="100%" />
+  <br /><sub><b>Overview (`Ctrl+1`)</b> — Real-time shield status, RAM footprint, live socket count, quick actions & recent IDS activity</sub>
+</p>
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/screenshots/shields.png" alt="Real-Time Protection Shields" width="100%" />
+      <br /><sub><b>Real-Time Shields (`Ctrl+3`)</b> — Downloads, Persistence, EDR, Canary, Network & Privacy</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/screenshots/ports.png" alt="Network Guard & Outbound Firewall" width="100%" />
+      <br /><sub><b>Network Guard (`Ctrl+4`)</b> — Live TCP/UDP sockets, PIDs, <code>KILL</code> & OS firewall <code>BLOCK</code></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/screenshots/activity.png" alt="Live Activity & Security Alerts" width="100%" />
+      <br /><sub><b>Activity &amp; Alerts (`Ctrl+5`)</b> — Severity-filtered timeline (All / Critical / High / Medium / Info)</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/screenshots/settings.png" alt="Settings & Gemini AI Assistant" width="100%" />
+      <br /><sub><b>Settings &amp; AI (`Ctrl+8`)</b> — Autostart, Silent Mode, Sensitivity, Trusted Apps &amp; Gemini AI</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## Downloads (`v0.3.0`)
 
 | Operating System & CPU | Package | Extension | Size | Status | Install / Run |
 | --- | --- | :---: | :---: | :---: | --- |
 | **Windows `x86_64` (Intel/AMD)** | [`AegisRust-v0.3.0-windows-x86_64.exe`](https://github.com/parthasdey2304/sentry-vision/releases/download/v0.3.0/AegisRust-v0.3.0-windows-x86_64.exe) | `.exe` | `5.38 MB` | ![Verified](https://img.shields.io/badge/Live-00E676?style=flat-square) | Double-click to run (unsigned — click *More info → Run anyway* if SmartScreen prompts) |
 | **Windows `ARM64`** | `AegisRust-v0.3.0-windows-arm64.exe` | `.exe` | — | ![Pending](https://img.shields.io/badge/Pending-FFD60A?style=flat-square) | CI configured in [`.github/workflows/build.yml`](.github/workflows/build.yml) (blocked by GitHub Actions billing lock) |
-| **Linux `x86_64` (Debian/Ubuntu)** | [`AegisRust-v0.2.1-linux-x86_64.deb`](https://github.com/parthasdey2304/sentry-vision/releases/download/v0.2.1/AegisRust-v0.2.1-linux-x86_64.deb) | `.deb` | `4.72 MB` | ![v0.2.1 Live](https://img.shields.io/badge/v0.2.1%20Live-00E676?style=flat-square) | `sudo dpkg -i AegisRust-v0.2.1-linux-x86_64.deb` (`v0.3.0` `.deb` pending disk space on build machine / CI) |
+| **Linux `x86_64` (Debian/Ubuntu)** | [`AegisRust-v0.2.1-linux-x86_64.deb`](https://github.com/parthasdey2304/sentry-vision/releases/download/v0.2.1/AegisRust-v0.2.1-linux-x86_64.deb) | `.deb` | `4.72 MB` | ![v0.2.1 Live](https://img.shields.io/badge/v0.2.1%20Live-00E676?style=flat-square) | `sudo dpkg -i AegisRust-v0.2.1-linux-x86_64.deb` (`v0.3.0` `.deb` pending disk space on build host / CI) |
 | **Linux `ARM64` (Debian/Ubuntu)** | `AegisRust-v0.3.0-linux-arm64.deb` | `.deb` | — | ![Pending](https://img.shields.io/badge/Pending-FFD60A?style=flat-square) | CI configured on `ubuntu-24.04-arm` (blocked by GitHub Actions billing lock) |
 | **macOS `ARM64` (Apple Silicon)** | `AegisRust-v0.3.0-macos-arm64.dmg` | `.dmg` | — | ![Pending](https://img.shields.io/badge/Pending-FFD60A?style=flat-square) | Requires macOS SDKs + `hdiutil`; CI configured (no fake `.dmg` attached) |
 | **macOS `x86_64` (Intel)** | `AegisRust-v0.3.0-macos-x86_64.dmg` | `.dmg` | — | ![Pending](https://img.shields.io/badge/Pending-FFD60A?style=flat-square) | Requires macOS SDKs + `hdiutil`; CI configured (no fake `.dmg` attached) |
@@ -69,66 +105,77 @@ Pure native desktop app (`eframe`/`egui`) — **zero ElectronJS, zero WebView, z
 
 ---
 
+## What's New in `v0.3.0`
+
+- **Dynamic System Tray Icon (`tray.rs`):** 4 live status colors + full context menu (*Open Dashboard*, *Scan Downloads*, *Pause Shield 15m*, *Gaming/Silent Mode*, *Quit AegisRust*)
+- **Close-to-Tray & Single-Instance Guard:** Clicking `X` hides to the tray while keeping protection active; launching `aegisrust.exe` again wakes & focuses the existing window
+- **Auto-Start on Boot (`startup.rs`):** Cross-platform login autostart (Windows `HKCU\...\Run`, Linux `~/.config/autostart/aegisrust.desktop`, macOS `LaunchAgents` plist) + `--minimized` silent tray launch + `systemd` user unit generator + `ensure_daemon_running()`
+- **Interactive Security Alert Pop-Up Modals:** Always-on-top warning dialog for HIGH/CRITICAL alerts with a **30-second countdown timer** (auto-blocks on expiry) and 4 actions: **[Block & Kill]**, **[Quarantine]**, **[Allow Once]**, **[Trust App]**
+- **Persistence & Canary Watchers (`aegis-edr`):** Diff-monitors `hosts` file SHA-256, startup directories, and shell profiles + deploys decoy ransomware canary files in `Documents`/`Desktop`
+- **Real Outbound Firewall Blocking (`aegis-netguard`):** Resolves `exe_path` on active sockets and enforces OS firewall rules (`netsh advfirewall` on Windows; root/`CAP_NET_ADMIN` notice on Linux/macOS)
+- **Hot-Folder Mark-of-the-Web & `fanotify` Check (`aegis-realtime`):** Watches `Downloads`, `Desktop`, and `Startup`; detects Windows `:Zone.Identifier` ADS and checks Linux `CAP_SYS_ADMIN` `fanotify` capability
+- **Bidirectional Alert/Decision IPC (`aegis-daemon`):** Adds `PollAlerts`, `SubmitDecision`, `BlockApp`, and `UnblockApp` commands protected by constant-time token auth
+
+---
+
+## System Tray States & Keyboard Shortcuts
+
+| Tray Badge | Meaning |
+| :---: | --- |
+| 🟢 **Green** | Protected — real-time shields active |
+| 🔵 **Blue** | Scanning — on-demand scan in progress |
+| 🟡 **Amber** | Warning — shield paused (15m) or disabled |
+| 🔴 **Red** | Threat Active — active alert or flagged finding |
+
+| Shortcut | Action |
+| :---: | --- |
+| `Ctrl+1` – `Ctrl+8` | Switch across `Overview`, `Scanner`, `Real-Time Shields`, `Network Guard`, `Activity & Alerts`, `Quarantine`, `System Cleaner`, `Settings & AI` |
+| `Esc` | Dismiss non-critical confirmation dialogs |
+| `--minimized` | Launch silently in the system tray |
+| `--start-tab <name>` | Open directly to a tab (`overview`, `scanner`, `shields`, `ports`, `activity`, `vault`, `cleaner`, `settings`) |
+
+---
+
 ## Core Features
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>🛡️ Overview & Realtime IDS</h3>
+      <h3>🛡️ Real-Time Endpoint Shields</h3>
       <ul>
-        <li>OS-native watcher on <code>~/Downloads</code> (<code>ReadDirectoryChangesW</code> / <code>inotify</code> / <code>FSEvents</code>)</li>
-        <li>Live packet-sniffer check &amp; suspicious parent-child process tree alerts (<code>aegis-edr</code>)</li>
-        <li>Persistent shield toggles saved atomically to <code>config.json</code></li>
-        <li>Live RAM RSS telemetry (~28.4 MB idle headless daemon)</li>
+        <li>Watches <code>Downloads</code>, <code>Desktop</code> &amp; <code>Startup</code> (<code>ReadDirectoryChangesW</code> / <code>inotify</code> / <code>FSEvents</code>)</li>
+        <li>Windows Mark-of-the-Web (<code>:Zone.Identifier</code>) + Linux <code>fanotify</code> capability check</li>
+        <li><code>PersistenceWatcher</code> diffing <code>hosts</code>, startup folders, Run keys &amp; shell profiles</li>
+        <li>Decoy ransomware canaries + parent-child process tree alerts (<code>aegis-edr</code>)</li>
       </ul>
     </td>
     <td width="50%" valign="top">
-      <h3>🔎 Live & Archive Scanner</h3>
+      <h3>🔎 Streaming & Archive Scanner</h3>
       <ul>
         <li>Fixed 64 KiB streaming SHA-256 + Shannon entropy + magic header detection</li>
-        <li>Bounded ZIP/Office container scanning (<code>.zip</code>, <code>.docx</code>, <code>.xlsm</code>, <code>.pptm</code>, <code>.jar</code>, <code>.apk</code>)</li>
+        <li>Bounded ZIP/Office scanner (<code>.zip</code>, <code>.docx</code>, <code>.xlsm</code>, <code>.pptm</code>, <code>.jar</code>, <code>.apk</code>)</li>
         <li>Zip-bomb protection (depth 3, 128 entries, 8 MiB/entry, 100:1 ratio cap)</li>
-        <li>Embedded <code>vbaProject.bin</code> macro flagging &amp; one-click Quarantine</li>
+        <li><code>vbaProject.bin</code> macro flagging + feed importer + Ed25519 verifier + allowlist</li>
       </ul>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>🌐 Port & Intrusion Guard</h3>
+      <h3>🌐 Network Guard &amp; Firewall</h3>
       <ul>
-        <li>Live TCP/UDP sockets mapped to owning PIDs &amp; process names</li>
+        <li>Live TCP/UDP sockets mapped to PIDs, process names &amp; executable paths</li>
         <li>Reverse-shell port &amp; LOLBin command-line indicator checks</li>
+        <li>Confirmation-gated <strong>KILL</strong> + OS firewall outbound <strong>BLOCK</strong></li>
         <li>Ring-buffer port-scan velocity detector (<code>PortScanDetector</code>)</li>
-        <li>Filterable table with confirmation-gated <strong>KILL PID</strong></li>
       </ul>
     </td>
     <td width="50%" valign="top">
-      <h3>🧹 System & Cache Cleaner</h3>
-      <ul>
-        <li>Safe dry-run preview before deleting anything</li>
-        <li>User Temp, Windows Temp, Crash Dumps, Chrome/Edge/Brave/Firefox caches</li>
-        <li>Windows Update download cache &amp; Linux Trash (opt-in)</li>
-        <li>Never touches saved browser passwords or logins</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>🔒 Streaming Vault & Startup Monitor</h3>
+      <h3>🔒 Vault, Cleaner &amp; Gemini AI</h3>
       <ul>
         <li>Chunked 64 KiB streaming <strong>AES-256-GCM</strong> quarantine (<code>AEGISQ02</code>)</li>
-        <li>Backward-compatible restore &amp; confirmation-gated permanent shred</li>
-        <li>Reads Windows Startup folder + <strong>Registry Run keys</strong> (<code>HKCU</code>/<code>HKLM</code>)</li>
-        <li>Linux XDG Autostart / systemd / cron &amp; macOS <code>LaunchAgents</code></li>
-      </ul>
-    </td>
-    <td width="50%" valign="top">
-      <h3>🤖 Local Security Assistant</h3>
-      <ul>
-        <li>100% on-device — zero telemetry, zero cloud uploads</li>
-        <li>Reads your live sockets, IDS feed, findings, startup items &amp; cleaner totals</li>
-        <li>Plain-English explanations for port 4444, high entropy, LOLBins &amp; EICAR</li>
-        <li>Built-in feed importer + Ed25519 signature verifier + benign allowlist</li>
+        <li>Safe dry-run cleaner (Temp, Crash Dumps, Chrome/Edge/Brave/Firefox caches, Windows Update cache, Linux Trash)</li>
+        <li>Conversational <strong>Google Gemini AI</strong> (<code>gemini-2.5-flash</code>, pure-Rust <code>ureq</code>+<code>rustls</code>)</li>
+        <li>Explicit offline/no-internet detection + local rule-based quick checks</li>
       </ul>
     </td>
   </tr>
@@ -140,31 +187,17 @@ Pure native desktop app (`eframe`/`egui`) — **zero ElectronJS, zero WebView, z
 
 ```mermaid
 flowchart LR
-    GUI["aegis-desktop<br/>(Pure Rust eframe/egui)"]
-    CLI["aegis-cli<br/>(aegis --json)"]
-    DMN["aegis-daemon<br/>(Token-Auth IPC)"]
-
-    CORE["aegis-core<br/>(Types, Config, IPC, Streaming SHA-256)"]
-    SIG["aegis-signatures<br/>(MmapHashDb, ZIP Scanner, Updater, Allowlist)"]
-    EDR["aegis-edr<br/>(Canaries, Burst Detector, Process Trees)"]
-    QRT["aegis-quarantine<br/>(Streaming AES-256-GCM Vault)"]
-    RT["aegis-realtime<br/>(notify Watcher + Toasts)"]
-    NET["aegis-netguard<br/>(Ports, PIDs, Sniffers, Persistence)"]
-    CLN["aegis-cleaner<br/>(Safe Temp & Browser Caches)"]
-
-    GUI --> SIG
-    GUI --> EDR
-    GUI --> QRT
-    GUI --> RT
-    GUI --> NET
-    GUI --> CLN
-    CLI --> SIG
-    DMN --> CORE
-    DMN --> SIG
-    DMN --> QRT
-    DMN --> RT
-    DMN --> NET
-    DMN --> CLN
+    TRAY["System Tray<br/>(4 Dynamic States)"] --> GUI["aegis-desktop<br/>(Pure Rust eframe/egui)"]
+    GUI --> GEM["gemini.rs<br/>(Google Gemini HTTPS)"]
+    GUI --> POP["Alert Pop-Up Modal<br/>(30s Auto-Block)"]
+    GUI --> SIG["aegis-signatures<br/>(MmapHashDb, ZIP, Updater)"]
+    GUI --> EDR["aegis-edr<br/>(Canaries, Persistence, Trees)"]
+    GUI --> QRT["aegis-quarantine<br/>(Streaming AES-256-GCM)"]
+    GUI --> RT["aegis-realtime<br/>(Hot-Folders + MOTW)"]
+    GUI --> NET["aegis-netguard<br/>(Ports, Firewall, Sniffers)"]
+    GUI --> CLN["aegis-cleaner<br/>(Safe Temp & Caches)"]
+    DMN["aegis-daemon<br/>(Token-Auth IPC)"] --> CORE["aegis-core<br/>(Config, Startup, IPC, SHA-256)"]
+    CLI["aegis-cli<br/>(aegis --json)"] --> SIG
     SIG --> CORE
     EDR --> CORE
     QRT --> CORE
@@ -179,42 +212,44 @@ flowchart LR
 
 | Crate | Role |
 | --- | --- |
-| [`crates/aegis-core`](crates/aegis-core) | Shared types, atomic `AegisConfig`, token-authenticated IPC envelope (`IpcRequestEnvelope`), 64 KiB streaming SHA-256 & Shannon entropy, magic detection |
-| [`crates/aegis-signatures`](crates/aegis-signatures) | Zero-heap `memmap2` sorted SHA-256 DB, bounded ZIP/Office archive scanner, `import_sha256_feed()`, `HashAllowlist`, Ed25519 bundle verifier, optional `lmdb` (`heed`) & `yara` (`yara-x`) |
-| [`crates/aegis-edr`](crates/aegis-edr) | Canary file integrity, sliding-window `RansomwareBurstDetector`, parent-child suspicious spawn correlation, Unix `SIGSTOP` process suspend |
+| [`crates/aegis-core`](crates/aegis-core) | Shared types, persistent `AegisConfig`, autostart/systemd helpers (`startup.rs`), token-auth IPC + `SecurityAlertEvent`, 64 KiB streaming SHA-256 & entropy |
+| [`crates/aegis-signatures`](crates/aegis-signatures) | Zero-heap `memmap2` sorted SHA-256 DB, bounded ZIP/Office archive scanner, `import_sha256_feed()`, `HashAllowlist`, Ed25519 verifier, optional `lmdb` (`heed`) & `yara` (`yara-x`) |
+| [`crates/aegis-edr`](crates/aegis-edr) | `PersistenceWatcher`, canary file integrity, `RansomwareBurstDetector`, parent-child suspicious spawn correlation, Unix `SIGSTOP` suspend |
 | [`crates/aegis-quarantine`](crates/aegis-quarantine) | Chunked 64 KiB streaming AES-256-GCM vault (`AEGISQ02`, v1-compatible), restore, and zero-overwrite shred |
-| [`crates/aegis-realtime`](crates/aegis-realtime) | `notify` watcher on `~/Downloads` with bounded Tokio channel (256) and native OS toast notifications |
-| [`crates/aegis-netguard`](crates/aegis-netguard) | `netstat2` + `sysinfo` TCP/UDP sockets, PID mapping, LOLBin checks, sniffer / `IFF_PROMISC` detection, Registry Run-key + persistence snapshot |
-| [`crates/aegis-cleaner`](crates/aegis-cleaner) | Dry-run & delete cleaner for temp files, crash dumps, Chrome/Edge/Brave/Firefox caches, Windows Update cache, and Linux Trash |
-| [`crates/aegis-daemon`](crates/aegis-daemon) | Headless background daemon over constant-time token-authenticated Named Pipe / Unix Domain Socket |
+| [`crates/aegis-realtime`](crates/aegis-realtime) | `notify` watcher on `Downloads`/`Desktop`/`Startup`, Mark-of-the-Web check, Linux `fanotify` capability check, OS toast notifications |
+| [`crates/aegis-netguard`](crates/aegis-netguard) | `netstat2` + `sysinfo` TCP/UDP sockets with `exe_path`, OS firewall `block_app_outbound`/`unblock_app_outbound`, sniffer / `IFF_PROMISC`, Registry Run keys |
+| [`crates/aegis-cleaner`](crates/aegis-cleaner) | Dry-run & delete cleaner for temp files, crash dumps, Chrome/Edge/Brave/Firefox caches, Windows Update cache, Linux Trash |
+| [`crates/aegis-daemon`](crates/aegis-daemon) | Headless background IPC daemon (`PollAlerts`, `SubmitDecision`, `BlockApp`, `UnblockApp`, token-authenticated; ~28.4 MB RSS idle in debug) |
 | [`crates/aegis-cli`](crates/aegis-cli) | CLI tool (`scan`, `watch`, `ports`, `sniffers`, `kill`, `persistence`, `clean`, `quarantine`, `status`) with `--json` |
-| [`crates/aegis-desktop`](crates/aegis-desktop) | Standalone pure-Rust native GUI (`aegisrust.exe` / `aegisrust`) |
-| [`crates/aegis-tests`](crates/aegis-tests) | Automated integration & false-positive test suite (EICAR-in-ZIP, Office macros, zip-bomb guard, feed import, allowlist, Ed25519, IPC auth, EDR/quarantine) |
+| [`crates/aegis-desktop`](crates/aegis-desktop) | Standalone pure-Rust 8-tab native GUI with dynamic tray, close-to-tray, single-instance guard, pop-up modals & Gemini AI |
+| [`crates/aegis-tests`](crates/aegis-tests) | 11 automated integration & false-positive tests (EICAR-in-ZIP, macros, zip-bomb guard, feed import, allowlist, Ed25519, IPC auth, startup files, persistence diff, EDR/quarantine) |
 
 ---
 
-## Quick Start & Build From Source
+## Permissions & Quick Start
+
+| Feature | Unprivileged User | Admin / `root` Required |
+| --- | :---: | :---: |
+| File scanning, ZIP/macro inspection, Quarantine, Cleaner (user temp/caches), Persistence snapshot, AI Assistant | ✅ | — |
+| Windows Firewall outbound `BLOCK` (`netsh advfirewall`) & Windows Update cache cleanup | — | **Administrator** |
+| Linux `fanotify` pre-execution blocking & `nftables`/`iptables` blocking | — | **`root` / `CAP_SYS_ADMIN` / `CAP_NET_ADMIN`** |
+| macOS `pf` firewall rules & Endpoint Security System Extensions | — | **`root` / Apple Entitlements** |
 
 ```powershell
 # 1. Clone the repository
 git clone https://github.com/parthasdey2304/sentry-vision.git
 cd sentry-vision
 
-# 2. Run all unit & integration tests (27/27)
-# (On Windows without MSVC link.exe, add +stable-x86_64-pc-windows-gnu)
+# 2. Run all unit & integration tests (32/32)
+# (On Windows without MSVC link.exe, pass +stable-x86_64-pc-windows-gnu)
 cargo test --workspace --exclude aegis-desktop
 
 # 3. Build standalone release binaries (GUI + CLI + Daemon)
 cargo build --release -p aegis-desktop -p aegis-cli -p aegis-daemon
 
-# 4. Run the CLI status check or launch the native desktop app
+# 4. Run the CLI or launch the native desktop app
 .\target\release\aegis-cli.exe status
-.\target\release\aegisrust.exe
-```
-
-Optional heavy backends in `aegis-signatures`:
-```powershell
-cargo check -p aegis-signatures --features lmdb,yara
+.\target\release\aegisrust.exe              # or --minimized for silent tray launch
 ```
 
 ---
@@ -223,14 +258,14 @@ cargo check -p aegis-signatures --features lmdb,yara
 
 | Platform | Test Suite | Release Binaries | Notes |
 | --- | --- | --- | --- |
-| **Windows `x86_64`** (`stable-x86_64-pc-windows-gnu`) | **32/32 passed** (21 unit + 11 integration) | `aegisrust.exe` (`5.38 MB`), `aegis-cli.exe`, `aegis-daemon.exe` | **0 errors, 0 warnings**; all 5 `v0.3.0` tab screenshots verified (`~130.9 MB` RAM RSS) |
+| **Windows `x86_64`** (`stable-x86_64-pc-windows-gnu`) | **32/32 passed** (21 unit + 11 integration) | `aegisrust.exe` (`5.38 MB`), `aegis-cli.exe`, `aegis-daemon.exe` | **0 errors, 0 warnings**; 5 live `v0.3.0` tab screenshots verified (`~130.9 MB` RAM RSS; daemon ~28.4 MB debug) |
 | **Linux `x86_64`** (WSL `Ubuntu-24.04`) | **27/27 passed** (`v0.2.1` verified) | `AegisRust-v0.2.1-linux-x86_64.deb` (`4.72 MB`) | `v0.3.0` `.deb` pending build-host disk space on `C:` (or CI billing unlock) |
 
 ---
 
 ## Honest Limitations
 
-AegisRust is actively evolving as a **user-mode security suite**, not yet a kernel-driver replacement for Windows Defender. Please read [**`CRITICAL_GAP_ANALYSIS.md`**](CRITICAL_GAP_ANALYSIS.md) for the blunt breakdown of remaining work—including synchronous pre-execution interception (Minifilter / ESP / `fanotify` / Endpoint Security), AMSI/ETW memory scanning, active firewall blocking (WFP / `nftables`), OS keyring/DPAPI key protection, scheduled live threat-feed updates, code signing, and the 4 pending ARM64/macOS CI targets.
+AegisRust is actively evolving as a **user-mode security suite**, not yet a kernel-driver replacement for Windows Defender. See [**`CRITICAL_GAP_ANALYSIS.md`**](CRITICAL_GAP_ANALYSIS.md) for remaining OS/kernel gaps (Windows Minifilter / ESP / AMSI / ETW / WFP, Linux `fanotify` / eBPF LSM / `nftables`, macOS Endpoint Security, OS keyring/DPAPI key protection, scheduled live threat-feed updates, code signing, and the pending ARM64/macOS CI targets).
 
 ---
 

@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | **Streaming File Hash + Entropy Engine** (`aegis-core`) | **Working** | 64 KiB chunked SHA-256, whole-file Shannon entropy, magic-byte format detection (`PE`/`ELF`/`Mach-O`/`PDF`/`ZIP`/`Script`). Tested on Windows. |
 | **Signature Database** (`aegis-signatures`) | **Partial** | Pure-Rust `memmap2` sorted SHA-256 index works, **but ships with only 1 built-in hash (EICAR) + 5 heuristic text rules**. Optional `lmdb` (`heed`) and `yara` (`yara-x`) backends are feature-gated and **not compiled/enabled by default**. No threat feed sync (`abuse.ch`, MalwareBazaar, URLhaus, Feodo). |
-| **AES-256-GCM Quarantine Vault** (`aegis-quarantine`) | **Working (MVP)** | Real AES-256-GCM encryption, JSON manifest, restore, and zero-overwrite shred. **Missing:** OS keyring/DPAPI key protection (`vault.key` sits as raw 32 bytes on disk; ACLs restricted only on Unix via `0o600`, not Windows DACLs) and streaming encryption for huge files (`fs::read` loads full file into RAM). |
+| **AES-256-GCM Quarantine Vault** (`aegis-quarantine`) | **Working (Streaming v2)** | Real chunked **64 KiB streaming AES-256-GCM** encryption (`AEGISQ02` format with backward compatibility for v1), JSON manifest, restore, and zero-overwrite shred. **Missing:** OS keyring/DPAPI key protection (`vault.key` sits as raw 32 bytes on disk; ACLs restricted only on Unix via `0o600`, not Windows DACLs). |
 | **Real-Time Download Guard** (`aegis-realtime`) | **Partial** | Uses `notify` + bounded Tokio channel (256) + `notify-rust` toasts. **Missing:** auto-quarantine option, pre-execution blocking (users can still open a malicious file before or during scan), debouncing duplicate `Modify` events while large downloads finish, and watching Desktop/Documents/Temp by default. |
 | **Port & Intrusion Guard** (`aegis-netguard`) | **Partial** | Real TCP/UDP socket enumeration (`netstat2` + `sysinfo`), PID mapping, kill PID, suspicious outbound port list, LOLBin cmdline substring matching, sniffer process-name matching, Linux `IFF_PROMISC` check, and ring-buffer `PortScanDetector`. **Missing:** `PortScanDetector` is **not wired to real packet/event capture** (only unit-tested!), no real IP/firewall blocking button, no Windows NDIS/Npcap promiscuous-mode check, no macOS `IFF_PROMISC` check, no process-tree parent/child analysis (e.g., `winword.exe -> powershell.exe`), and no actual RWX memory-region inspection. |
 | **Ransomware Shield** | **Not Implemented (Behavior)** | UI toggle exists and static high-entropy executable check exists (`>= 7.2`), **but there is zero runtime mass-encryption velocity tracking, zero folder canary/honeypot files, zero PID suspension (`NtSuspendProcess` / `SIGSTOP`), and zero rollback/shadow-copy protection.** |
@@ -73,14 +73,14 @@
 
 ### Phase 1 — Release & Hygiene (Immediate)
 - [ ] Unblock GitHub Actions billing (or build on a Mac + Linux box) to publish real verified **`.exe`**, **`.deb`**, and **`.dmg`** assets in every GitHub Release.
-- [ ] Fix the 17 `2.0_f32` warnings in `crates/aegis-desktop`.
-- [ ] Add confirmation dialogs for `KILL PID`, `SHRED`, and `CLEAN`.
-- [ ] Wire `Overview & IDS` shield toggles to actually control `RealtimeGuard` and persist settings to `config.json`.
+- [x] Fix the 17 `2.0_f32` warnings in `crates/aegis-desktop`.
+- [x] Add confirmation dialogs for `KILL PID`, `SHRED`, and `CLEAN`.
+- [x] Wire `Overview & IDS` shield toggles (`realtime_guard`, `netguard_active`) to control live event loops and persist all toggles to `config.json`.
 - [ ] Decide whether to remove the unused `apps/aegis-gui/` Tauri/React folder and legacy `src/com/example/antivirus/` Java files.
 
 ### Phase 2 — Real Protection & Low-RAM Architecture (High Priority)
 - [ ] **Split daemon + tray GUI cleanly:** Run `aegis-daemon` as a background OS service (~20–28 MB RSS) and connect `aegisrust.exe` to it over IPC so closing the window frees the ~150 MB OpenGL GUI memory.
-- [ ] **Streaming AES-256-GCM quarantine** + Windows DPAPI / Linux Secret Service / macOS Keychain key protection.
+- [x] **Streaming AES-256-GCM quarantine** (`AEGISQ02` 64 KiB chunks); still needs Windows DPAPI / Linux Secret Service / macOS Keychain key protection.
 - [ ] **Live Threat Feed Updater:** Incremental delta sync of MalwareBazaar SHA-256 hashes + URLhaus domains + Feodo C2 IPs into `hashes.aegisdb` / LMDB.
 - [ ] **Enable & CI-test `yara-x` + `heed` (LMDB)** with curated `Neo23x0/signature-base` / community YARA rules.
 - [ ] **Real Process-Tree & Persistence Monitoring:** Windows Registry Run keys, Scheduled Tasks, Linux `systemd`/cron diff alerts, parent-child suspicious spawn chains (`Office -> PowerShell`).

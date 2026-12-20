@@ -29,11 +29,14 @@
 
 ## 2. Platform-by-Platform Reality Check
 
-| OS | Package Extension | Current Build Status | Runtime Caveats |
+| OS & Architecture | Package Extension | Current Build Status | Exact Blocker / Caveat |
 | --- | --- | --- | --- |
-| **Windows** (`x86_64`) | `.exe` (`AegisRust-v0.1.0-windows-x86_64.exe`) | **Built & Verified Live** (4.06 MB standalone release binary) | Built with `stable-x86_64-pc-windows-gnu` (MSVC `link.exe` not installed locally). Unsigned binary will trigger Windows SmartScreen warning. No installer (`.msi`/NSIS) yet. |
-| **Linux** (`x86_64`) | `.deb` (`AegisRust-v0.1.0-linux-x86_64.deb`) | **Built & Tested via WSL Ubuntu-24.04** (3.92 MB `.deb`; **12/12 tests passed** + CLI smoke test) | Includes `/usr/bin/aegisrust`, `/usr/bin/aegis`, `/usr/bin/aegis-daemon`, `.desktop` entry, and icon. GUI window launch not yet visually tested on a physical Linux desktop (WSL2 GUI/Wayland/X11 session). |
-| **macOS** (`arm64` / `x86_64`) | `.dmg` (`AegisRust-v0.1.0-macos-arm64.dmg`) | **Pending — Not Yet Built** | Requires macOS SDKs + `hdiutil` (and GitHub Actions runners are currently locked due to a billing issue on this account). No fake/placeholder `.dmg` uploaded. Also needs Apple Developer ID signing + notarization to avoid Gatekeeper warnings. |
+| **Windows `x86_64`** | `.exe` (`AegisRust-v0.1.0-windows-x86_64.exe`) | **Built & Verified Live** (4.06 MB) | Unsigned (SmartScreen prompt). Built with `stable-x86_64-pc-windows-gnu`. |
+| **Windows `ARM64`** | `.exe` (`AegisRust-v0.1.0-windows-arm64.exe`) | **Pending — Not Built** | No `aarch64-pc-windows-msvc` toolchain / VS ARM64 Build Tools locally; GitHub Actions billing-locked. Wired in `.github/workflows/build.yml`. |
+| **Linux `x86_64`** | `.deb` (`AegisRust-v0.1.0-linux-x86_64.deb`) | **Built & Tested (WSL Ubuntu-24.04)** (3.92 MB; **12/12 tests passed**) | GUI launch not visually tested on a physical Linux desktop yet. |
+| **Linux `ARM64`** | `.deb` (`AegisRust-v0.1.0-linux-arm64.deb`) | **Pending — Not Built** | `aarch64-linux-gnu-gcc` cross-linker not installed in WSL (`sudo` requires password); GitHub Actions billing-locked. Wired on `ubuntu-24.04-arm` in `.github/workflows/build.yml`. |
+| **macOS `ARM64` (Apple Silicon)** | `.dmg` (`AegisRust-v0.1.0-macos-arm64.dmg`) | **Pending — Not Built** | Requires macOS SDKs + `hdiutil`; GitHub Actions billing-locked. No fake `.dmg` uploaded. Wired in `.github/workflows/build.yml`. |
+| **macOS `x86_64` (Intel)** | `.dmg` (`AegisRust-v0.1.0-macos-x86_64.dmg`) | **Pending — Not Built** | Requires macOS SDKs + `hdiutil`; GitHub Actions billing-locked. No fake `.dmg` uploaded. Wired in `.github/workflows/build.yml`. |
 
 > **Honest Note on "Protecting All Three OSes":** User-space Rust code compiles across all three OSes, **but full OS-level protection requires platform-specific privileged APIs** (Windows ETW/AMSI/Minifilter driver, Linux eBPF/fanotify, macOS EndpointSecurity framework). Those kernel-level components are **not** built yet.
 

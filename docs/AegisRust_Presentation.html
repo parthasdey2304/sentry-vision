@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AegisRust v0.3.0 — Project Exam Presentation (14 Slides)</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --card: #12141a;
+      --panel: #1b2028;
+      --border: #383f4c;
+      --white: #ffffff;
+      --muted: #d4dae2;
+      --yellow: #ffd60a;
+      --green: #00e676;
+      --red: #ff3b30;
+      --blue: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--white);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .progress {
+      height: 4px;
+      background: #1a1f29;
+      width: 100%;
+    }
+    .progress-bar {
+      height: 100%;
+      background: var(--yellow);
+      width: 7.14%;
+      transition: width 220ms ease;
+    }
+    .stage {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 32px;
+      overflow: hidden;
+    }
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1280px;
+      height: 100%;
+      max-height: 700px;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 2px solid var(--border);
+      background: var(--bg);
+      padding: 24px 32px 18px;
+      box-shadow: 6px 6px 0 #141820;
+      position: relative;
+      overflow: hidden;
+    }
+    .slide.active { display: flex; }
+    .accent-bar {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 6px;
+      background: var(--yellow);
+    }
+    .accent-green { background: var(--green); }
+    .accent-blue { background: var(--blue); }
+    .kicker {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--yellow);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .kicker.green { color: var(--green); }
+    .kicker.blue { color: var(--blue); }
+    h1.slide-title {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--white);
+      margin-top: 4px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--border);
+    }
+    .body {
+      flex: 1;
+      display: flex;
+      gap: 18px;
+      margin: 16px 0 12px;
+      min-height: 0;
+    }
+    .col { flex: 1; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card.yellow { border-color: var(--yellow); }
+    .card.green { border-color: var(--green); }
+    .card.red { border-color: var(--red); }
+    .card.blue { border-color: var(--blue); }
+    .card-title {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .card-title.yellow { color: var(--yellow); }
+    .card-title.green { color: var(--green); }
+    .card-title.red { color: var(--red); }
+    .card-title.blue { color: var(--blue); }
+    .kpi {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 32px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+    ul.pts { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    ul.pts li {
+      font-size: 14px;
+      line-height: 1.42;
+      color: var(--muted);
+      padding-left: 18px;
+      position: relative;
+    }
+    ul.pts li::before {
+      content: "▸";
+      position: absolute;
+      left: 0;
+      color: var(--yellow);
+      font-weight: 700;
+    }
+    ul.pts.green li::before { color: var(--green); }
+    ul.pts.red li::before { color: var(--red); }
+    ul.pts.blue li::before { color: var(--blue); }
+    ul.pts li b { color: var(--white); }
+    .shot-box {
+      flex: 1.25;
+      background: var(--card);
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      min-height: 0;
+    }
+    .shot-box.green { border-color: var(--green); }
+    .shot-box.yellow { border-color: var(--yellow); }
+    .shot-box.blue { border-color: var(--blue); }
+    .shot-box img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .banner-hero {
+      width: 100%;
+      max-height: 390px;
+      object-fit: cover;
+      border: 2px solid var(--yellow);
+      display: block;
+    }
+    .hero-bar {
+      background: var(--card);
+      border: 2px solid var(--border);
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .badge-box {
+      background: var(--yellow);
+      color: #000;
+      border: 2px solid #000;
+      padding: 12px 22px;
+      text-align: center;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-weight: 900;
+      min-width: 175px;
+    }
+    .footer {
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .controls {
+      background: #0b0d12;
+      border-top: 2px solid var(--border);
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .btn {
+      background: var(--panel);
+      color: var(--white);
+      border: 2px solid var(--border);
+      padding: 7px 14px;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: var(--yellow); color: var(--yellow); }
+    .btn.primary { background: var(--yellow); color: #000; border-color: #000; }
+    .btn.primary:hover { filter: brightness(1.06); }
+    .notes-drawer {
+      position: fixed;
+      bottom: 58px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(920px, 92vw);
+      background: #12161f;
+      border: 2px solid var(--yellow);
+      padding: 14px 18px;
+      color: var(--white);
+      font-size: 13px;
+      line-height: 1.45;
+      display: none;
+      z-index: 50;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.8);
+    }
+    .notes-drawer.open { display: block; }
+    .mono { font-family: "JetBrains Mono", Consolas, monospace; }
+    .crate {
+      background: var(--card);
+      border: 2px solid var(--border);
+      padding: 12px 14px;
+    }
+    .crate .name { font-family: "JetBrains Mono", Consolas, monospace; font-weight: 800; font-size: 13.5px; color: var(--white); }
+    .crate .desc { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.35; }
+    .thank-bar {
+      background: var(--yellow);
+      color: #000;
+      padding: 16px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 2px solid #000;
+    }
+    @media print {
+      body { overflow: visible; height: auto; }
+      .controls, .progress, .notes-drawer { display: none !important; }
+      .stage { display: block; padding: 0; }
+      .slide { display: flex !important; page-break-after: always; max-height: none; height: 100vh; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+  <div class="stage">
+
+    <!-- SLIDE 1 -->
+    <section class="slide active" data-notes="Welcome examiners. Today I am presenting AegisRust v0.3.0, an ultra-low-RAM cross-platform endpoint security suite written completely in Rust with zero ElectronJS and zero WebView overhead.">
+      <div class="accent-bar"></div>
+      <img src="../assets/banner.jpg" alt="AegisRust Banner" class="banner-hero" />
+      <div class="hero-bar">
+        <div>
+          <div style="font-size:26px;font-weight:900;">AegisRust v0.3.0 — Project Examination Presentation</div>
+          <div style="font-size:14px;color:var(--muted);margin-top:6px;">Ultra-Low-RAM, Cross-Platform Rust Antivirus, Behavioral EDR, Outbound Firewall &amp; Gemini AI Assistant</div>
+          <div class="mono" style="font-size:12px;color:var(--green);font-weight:700;margin-top:8px;">Zero ElectronJS  •  Zero WebView  •  11-Crate Cargo Workspace  •  MIT OR Apache-2.0</div>
+        </div>
+        <div class="badge-box">
+          <div style="font-size:18px;">PURE RUST</div>
+          <div style="font-size:11px;margin-top:4px;">32 / 32 TESTS PASSING</div>
+        </div>
+      </div>
+      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--yellow);">01 / 14</span></div>
+    </section>
+
+    <!-- SLIDE 2 -->
+    <section class="slide" data-notes="Explain why 4 GB RAM laptops struggle under traditional security suites and how AegisRust combines Defender/Quick Heal parity with an adversarial hacker-first detection mindset.">
+      <div class="accent-bar"></div>
+      <div>
+        <div class="kicker">01 • Problem Statement</div>
+        <h1 class="slide-title">Why Lightweight, Adversarial-Aware Security Matters</h1>
+      </div>
+      <div class="body">
+        <div class="col card red">
+          <div class="card-title red">The Problem With Existing Tools</div>
+          <ul class="pts red">
+            <li><b>Heavy RAM Footprint:</b> Commercial AV suites &amp; ElectronJS dashboards often consume 200–500 MB+ idle RAM, causing severe swapping on 4 GB student/budget laptops.</li>
+            <li><b>Hash-Only Blindness:</b> Basic scanners only match static file hashes—missing packed binaries, Office macros, LOLBins, reverse shells, and ransomware bursts.</li>
+            <li><b>Opaque Decisions:</b> Alerts show cryptic threat codes without plain-English explanations or safe one-click remediation.</li>
+            <li><b>Fragmented Utilities:</b> Users juggle separate apps for scanning, port monitoring, startup auditing, quarantine, and temp/cache cleanup.</li>
+          </ul>
+        </div>
+        <div class="col card green">
+          <div class="card-title green">Real-World Threats Targeted</div>
+          <ul class="pts green">
+            <li><b>Recon &amp; Port Scanning:</b> Nmap / Masscan rapid probing detected via bounded ring-buffer velocity tracking.</li>
+            <li><b>Reverse Shells &amp; C2:</b> Suspicious outbound ports (4444, 5555, 6667, 8443, 31337) mapped to owning PID &amp; executable path.</li>
+            <li><b>LOLBin &amp; Script Abuse:</b> PowerShell <code>-enc</code>, <code>certutil -urlcache</code>, <code>mshta</code>, <code>curl | sh</code> &amp; suspicious parent-child spawns (Office → PowerShell).</li>
+            <li><b>Ransomware &amp; Persistence:</b> Decoy canary files, high-entropy burst tracking (&gt;7.2 bits/byte), <code>hosts</code>/startup/Registry Run diffs.</li>
+            <li><b>Archive Evasion:</b> Nested ZIP / Office VBA macro (<code>vbaProject.bin</code>) inspection with strict zip-bomb limits.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--yellow);">02 / 14</span></div>
+    </section>
+
+    <!-- SLIDE 3 -->
+    <section class="slide" data-notes="Highlight concrete measured engineering metrics: 28.4 MB daemon RSS even in debug mode, 5.38 MB standalone Windows exe, 4.72 MB Linux .deb package, and 32/32 passing automated tests.">
+      <div class="accent-bar accent-green"></div>
+      <div>
+        <div class="kicker green">02 • Project Goals</div>
+        <h1 class="slide-title">Engineering Targets &amp; Measured Results</h1>
+      </div>
+      <div class="body" style="flex-direction:column;">
+        <div class="grid-4">
+          <div class="card green"><div class="card-title green">Headless Daemon RSS</div><div class="kpi" style="color:var(--green);">28.4 MB</div><div style="font-size:12px;color:var(--muted);">Debug build idle footprint<br/>Target: 18–35 MB RSS</div></div>
+          <div class="card yellow"><div class="card-title yellow">Windows .exe Size</div><div class="kpi" style="color:var(--yellow);">5.38 MB</div><div style="font-size:12px;color:var(--muted);">Standalone release binary<br/>No installer / no WebView</div></div>
+          <div class="card blue"><div class="card-title blue">Linux .deb Package</div><div class="kpi" style="color:var(--blue);">4.72 MB</div><div style="font-size:12px;color:var(--muted);">GUI + CLI + Daemon bundle<br/>Tested in WSL Ubuntu-24.04</div></div>
+          <div class="card green"><div class="card-title green">Automated Tests</div><div class="kpi" style="color:var(--green);">32 / 32</div><div style="font-size:12px;color:var(--muted);">21 unit + 11 integration<br/>0 errors • 0 warnings</div></div>
+        </div>
+        <div class="card" style="flex:1;">
+          <div class="card-title yellow">Strict Design Constraints</div>
+          <div class="grid-2" style="margin-top:6px;">
+            <ul class="pts">
+              <li><b>Zero Heap Bloat:</b> Fixed 64 KiB streaming buffers for SHA-256, entropy &amp; AES-256-GCM encryption—never loads huge files into RAM.</li>
+              <li><b>Memory-Mapped Signatures:</b> <code>MmapHashDb</code> searches sorted 32-byte records directly from OS page cache in O(log N) time.</li>
+            </ul>
+            <ul class="pts green">
+              <li><b>Pure Native Stack:</b> Single Rust <code>eframe</code>/<code>egui</code> GUI—no ElectronJS, no Chromium, no Node.js runtime.</li>
+              <li><b>Cross-Platform &amp; Honest:</b> Conditional <code>#[cfg(target_os = "...")]</code> guards for Windows, Linux &amp; macOS; zero fake binaries.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--green);">03 / 14</span></div>
+    </section>
+
+    <!-- SLIDE 4 -->
+    <section class="slide" data-notes="Walk through the clean 3-tier Cargo workspace architecture: 3 user interfaces on top, 6 focused security engine crates in the middle, and shared aegis-core + dedicated integration suite aegis-tests at the bottom.">
+      <div class="accent-bar"></div>
+      <div>
+        <div class="kicker">03 • Architecture</div>
+        <h1 class="slide-title">Modular 11-Crate Rust Cargo Workspace</h1>
+      </div>
+      <div class="body" style="flex-direction:column;">
+        <div class="grid-3">
+          <div class="crate" style="border-color:var(--yellow);background:var(--panel);"><div class="name" style="color:var(--yellow);">aegis-desktop</div><div class="desc">Pure-Rust eframe/egui GUI<br/>System Tray • 8 Tabs • Pop-Ups</div></div>
+          <div class="crate" style="border-color:var(--green);background:var(--panel);"><div class="name" style="color:var(--green);">aegis-daemon</div><div class="desc">Headless Background Service<br/>Token-Auth Named Pipe / Socket</div></div>
+          <div class="crate" style="border-color:var(--blue);background:var(--panel);"><div class="name" style="color:var(--blue);">aegis-cli</div><div class="desc">Command-Line Interface<br/><code>aegis scan/ports/clean --json</code></div></div>
+        </div>
+        <div class="grid-3">
+          <div class="crate"><div class="name">aegis-signatures</div><div class="desc">MmapHashDb • ZIP Scanner • Feed Updater • Allowlist • Ed25519</div></div>
+          <div class="crate"><div class="name">aegis-edr</div><div class="desc">PersistenceWatcher • Canaries • Burst Detector • Process Trees</div></div>
+          <div class="crate"><div class="name">aegis-quarantine</div><div class="desc">64 KiB Streaming AES-256-GCM • AEGISQ02 • Restore • Shred</div></div>
+          <div class="crate"><div class="name">aegis-realtime</div><div class="desc"><code>notify</code> Hot-Folder Watcher • MOTW • <code>fanotify</code> Check • Toasts</div></div>
+          <div class="crate"><div class="name">aegis-netguard</div><div class="desc">Sockets • PIDs • Exe Paths • Firewall Block • Registry Run Keys</div></div>
+          <div class="crate"><div class="name">aegis-cleaner</div><div class="desc">Safe Dry-Run &amp; Purge Rules • Temp • Dumps • Browser Caches</div></div>
+        </div>
+        <div class="body" style="margin:0;flex:0;">
+          <div class="crate" style="flex:2;border-color:var(--yellow);"><div class="name" style="color:var(--yellow);">aegis-core</div><div class="desc">Shared Types • <code>AegisConfig</code> • Startup/Autostart • Token-Auth IPC • 64 KiB Streaming SHA-256 &amp; Shannon Entropy</div></div>
+          <div class="crate" style="flex:1;border-color:var(--green);"><div class="name" style="color:var(--green);">aegis-tests</div><div class="desc">11 Integration &amp; False-Positive Tests (EICAR-in-ZIP, Macros, Ed25519, EDR)</div></div>
+        </div>
+      </div>
+      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--yellow);">04 / 14</span></div>
+    </section>
+
+    <!-- SLIDE 5 -->
+    <section class="slide" data-notes="Emphasize how streaming I/O + memmap2 keeps RAM flat regardless of file size, and how Ed25519 + HashAllowlist address supply-chain integrity and false positives.">
+      <div class="accent-bar"></div>
+      <div>
+        <div class="kicker">04 • Detection Engine</div>
+        <h1 class="slide-title">Streaming Analysis, Mmap Hash DB &amp; Threat Intel Pipeline</h1>
+      </div>
+      <div class="body">
+        <div class="col card yellow">
+          <div class="card-title yellow">Single-File Scanning Pipeline</div>
+          <ul class="pts">
+            <li><b>1. Allowlist Short-Circuit:</b> <code>HashAllowlist</code> bypasses known-good developer/OS binaries to prevent false positives.</li>
+            <li><b>2. 64 KiB Streaming Metrics:</b> Computes exact SHA-256 digest, whole-file Shannon entropy (0–8 bits/byte), and bounded 512 KiB preview.</li>
+            <li><b>3. Magic-Byte Format ID:</b> Detects PE (MZ), ELF, Mach-O, PDF, Office/ZIP, and scripts regardless of extension.</li>
+            <li><b>4. O(log N) Mmap Hash Lookup:</b> Binary searches fixed 32-byte records directly inside the OS page cache with zero heap copy.</li>
+            <li><b>5. Heuristic &amp; YARA Rules:</b> EICAR, LOLBins, reverse shells, LSASS dump indicators, and high-entropy executables (≥ 7.2).</li>
+          </ul>
+        </div>
+        <div class="col card blue">
+          <div class="card-title blue">Threat Intel &amp; Optional Backends</div>
+          <ul class="pts blue">
+            <li><b>Atomic Feed Importer:</b> <code>import_sha256_feed()</code> parses MalwareBazaar-style text/CSV feeds, validates hex, deduplicates, and atomically swaps <code>hashes.aegisdb</code>.</li>
+            <li><b>Ed25519 Bundle Verification:</b> <code>verify_bundle_ed25519()</code> checks cryptographic signatures to stop feed poisoning.</li>
+            <li><b>Optional <code>heed</code> (LMDB):</b> Feature-gated (<code>--features lmdb</code>) for O(1) memory-mapped LMDB hash lookups.</li>
+            <li><b>Optional <code>yara-x</code>:</b> Feature-gated (<code>--features yara</code>) for VirusTotal's pure-Rust YARA rule engine.</li>
+            <li><b>Low-CPU Thread Pool:</b> Bounded Rayon worker pool keeps 4 GB laptops responsive during folder scans.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--yellow);">05 / 14</span></div>
+    </section>
+
+    <!-- SLIDE 6 -->
+    <section class="slide" data-notes="Explain why attackers hide malware inside compressed archives and Office documents, and walk through our 4 hard zip-bomb safety limits verified by crates/aegis-tests.">
+      <div class="accent-bar"></div>
+      <div>
+        <div class="kicker">05 • Evasion Resistance</div>
+        <h1 class="slide-title">Safe Bounded ZIP &amp; Office Container Scanning</h1>
+      </div>
+      <div class="body" style="flex-direction:column;">
+        <div class="grid-4">
+          <div class="card yellow"><div class="kpi" style="color:var(--yellow);font-size:26px;">DEPTH ≤ 3</div><b>Max Archive Nesting</b><span style="font-size:12px;color:var(--muted);">Prevents infinite recursive zip bombs</span></div>
+          <div class="card yellow"><div class="kpi" style="color:var(--yellow);font-size:26px;">128 MAX</div><b>Entries Per Archive</b><span style="font-size:12px;color:var(--muted);">Caps CPU time on mass-entry archives</span></div>
+          <div class="card yellow"><div class="kpi" style="color:var(--yellow);font-size:26px;">8 MiB</div><b>Max Entry Size</b><span style="font-size:12px;color:var(--muted);">Prevents RAM spikes on 4 GB laptops</span></div>
+          <div class="card yellow"><div class="kpi" style="color:var(--yellow);font-size:26px;">100 : 1</div><b>Compression Ratio Cap</b><span style="font-size:12px;color:var(--muted);">Skips high-ratio zero-bomb payloads</span></div>
+        </div>
+        <div class="card green" style="flex:1;">
+          <div class="card-title green">Supported Containers &amp; Real Bypass Tests</div>
+          <div class="grid-2" style="margin-top:6px;">
+            <ul class="pts green">
+              <li><b>Formats Inspected:</b> <code>.zip</code>, <code>.docx</code>, <code>.xlsm</code>, <code>.docm</code>, <code>.pptm</code>, <code>.jar</code>, and <code>.apk</code> detected by magic bytes (<code>PK\x03\x04</code>) or extension.</li>
+              <li><b>Office Macro Detection:</b> Automatically flags embedded <code>vbaProject.bin</code> containers as <code>OFFICE_VBA_MACRO</code>.</li>
+            </ul>
+            <ul class="pts">
+              <li><b>Nested Payload Scan:</b> Verified catching EICAR hidden inside a nested folder inside a ZIP archive.</li>
+              <li><b>Zip-Bomb Verified:</b> 512 KiB zero-filled entry (&gt;100:1 ratio) is safely skipped without panic or OOM.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--yellow);">06 / 14</span></div>
+    </section>
+
+    <!-- SLIDE 7 -->
+    <section class="slide" data-notes="Point out the live Real-Time Shields screenshot captured directly from AegisRust v0.3.0. All toggles persist atomically to config.json and control live background worker threads.">
+      <div class="accent-bar accent-green"></div>
+      <div>
+        <div class="kicker green">06 • Behavioral EDR</div>
+        <h1 class="slide-title">Real-Time Shields, Persistence Diff &amp; Ransomware Canaries</h1>
+      </div>
+      <div class="body">
+        <div class="shot-box green"><img src="../assets/screenshots/shields.png" alt="Real-Time Shields" /></div>
+        <div class="col card">
+          <div class="card-title green">Live Background Guards</div>
+          <ul class="pts green">
+            <li><b>Hot-Folder Guard:</b> Watches <code>Downloads</code>, <code>Desktop</code> &amp; <code>Startup</code> via <code>notify</code>; ignores <code>.crdownload</code> / <code>.part</code> / <code>.tmp</code>.</li>
+            <li><b>Origin Tracking:</b> Checks Windows Mark-of-the-Web (<code>:Zone.Identifier</code>) &amp; Linux <code>CAP_SYS_ADMIN</code> <code>fanotify</code> readiness.</li>
+            <li><b>PersistenceWatcher:</b> SHA-256 diff-monitors <code>hosts</code>, Startup dirs, XDG autostart, systemd units, <code>.bashrc</code>/<code>.zshrc</code> &amp; Run keys.</li>
+            <li><b>Ransomware Canaries:</b> Deploys decoy tripwire files in Documents &amp; Desktop; alerts CRITICAL on edit or deletion.</li>
+            <li><b>Burst &amp; Spawn Tree EDR:</b> Flags rapid high-entropy writes (ΔH ≥ 1.8) &amp; Office/Browser → PowerShell/cmd/mshta chains.</li>
+            <li><b>Process Freeze:</b> Unix <code>SIGSTOP</code> suspension ready; Windows <code>NtSuspendProcess</code> documented for elevated phase.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--green);">07 / 14</span></div>
+    </section>
+
+    <!-- SLIDE 8 -->
+    <section class="slide" data-notes="Walk through the live Network Guard screenshot showing real Windows sockets (svchost.exe, wslrelay.exe, System) and explain the difference between observation and OS-firewall enforcement.">
+      <div class="accent-bar"></div>
+      <div>
+        <div class="kicker">07 • Network Defense</div>
+        <h1 class="slide-title">Live Port Guard, Sniffer Detection &amp; Firewall Blocking</h1>
+      </div>
+      <div class="body">
+        <div class="shot-box yellow"><img src="../assets/screenshots/ports.png" alt="Network Guard" /></div>
+        <div class="col card">
+          <div class="card-title yellow">Intrusion &amp; Enforcement</div>
+          <ul class="pts">
+            <li><b>Live Socket Mapping:</b> Enumerates TCP/UDP sockets via <code>netstat2</code> + <code>sysinfo</code> mapped to owning PID, process name &amp; <code>exe_path</code>.</li>
+            <li><b>Reverse-Shell Ports:</b> Flags outbound connections to C2 ports (4444, 5555, 6667, 8443, 9001, 1337, 31337).</li>
+            <li><b>LOLBin Cmdline Checks:</b> Inspects live command lines for <code>powershell -enc</code>, <code>certutil -urlcache</code>, <code>mshta http</code>, <code>curl | sh</code>.</li>
+            <li><b>Sniffer Detection:</b> Flags active capture tools (<code>wireshark</code>, <code>tshark</code>, <code>dumpcap</code>, <code>tcpdump</code>) &amp; Linux <code>IFF_PROMISC</code>.</li>
+            <li><b>PortScanDetector:</b> Ring-buffer tracker detects rapid Nmap/Masscan probes across unique ports in a sliding window.</li>
+            <li><b>Real Firewall Block:</b> Confirmed <code>KILL</code> + <code>BLOCK</code> via Windows <code>netsh advfirewall</code> (requires Admin/root).</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--yellow);">08 / 14</span></div>
+    </section>
+
+    <!-- SLIDE 9 -->
+    <section class="slide" data-notes="Highlight both the AEGISQ02 chunked streaming AES-256-GCM upgrade (solving the 4 GB RAM spike issue) and the async fix that completely eliminated the Vault & Startup UI freeze.">
+      <div class="accent-bar"></div>
+      <div>
+        <div class="kicker">08 • Containment &amp; Recovery</div>
+        <h1 class="slide-title">Streaming AES-256-GCM Quarantine Vault &amp; Startup Monitor</h1>
+      </div>
+      <div class="body">
+        <div class="col card yellow">
+          <div class="card-title yellow">AEGISQ02 Streaming Vault</div>
+          <ul class="pts">
+            <li><b>Chunked 64 KiB Encryption:</b> Encrypts &amp; decrypts in fixed 64 KiB AES-256-GCM frames—even huge files never spike RAM.</li>
+            <li><b>Per-Chunk Nonce Derivation:</b> Base 96-bit CSPRNG nonce XORed with 64-bit chunk counter prevents nonce reuse.</li>
+            <li><b>Backward Compatible:</b> Automatically detects legacy v1 single-shot payloads during restore.</li>
+            <li><b>Safe Shred &amp; Manifest:</b> Zero-overwrites original file only after encrypted vault copy flushes; atomic JSON manifest swap.</li>
+            <li><b>Confirmation-Gated Shred:</b> <code>SHRED</code> requires an explicit confirmation modal before permanent deletion.</li>
+          </ul>
+        </div>
+        <div class="col card green">
+          <div class="card-title green">Cross-Platform Persistence</div>
+          <ul class="pts green">
+            <li><b>Windows:</b> Startup folder + Registry <code>HKCU</code> &amp; <code>HKLM\...\Run</code> keys (with <code>CREATE_NO_WINDOW</code>).</li>
+            <li><b>Linux:</b> XDG Autostart (<code>~/.config/autostart</code>), systemd user units, <code>/etc/cron.d</code>, <code>~/.bashrc</code>, <code>~/.zshrc</code>.</li>
+            <li><b>macOS:</b> <code>~/Library/LaunchAgents</code> plist entries &amp; <code>/etc/hosts</code> integrity.</li>
+            <li><b>Async Non-Blocking UI:</b> Fixed the v0.2.0 "Not Responding" freeze by moving vault &amp; <code>reg query</code> scans off the UI thread.</li>
+            <li><b>Suspicious Highlights:</b> Flags script-based persistence (<code>.ps1</code>, <code>.vbs</code>, <code>.bat</code>, <code>.hta</code>) and Temp launch paths.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--yellow);">09 / 14</span></div>
+    </section>
+
+    <!-- SLIDE 10 -->
+    <section class="slide" data-notes="Show how AegisRust behaves like a real commercial desktop antivirus: starts silently in the tray at boot, stays single-instance, updates its tray icon color live, and pops up an interactive decision modal on HIGH/CRITICAL threats.">
+      <div class="accent-bar accent-green"></div>
+      <div>
+        <div class="kicker green">09 • Desktop Experience</div>
+        <h1 class="slide-title">Always-On System Tray, Single-Instance &amp; Pop-Up Modals</h1>
+      </div>
+      <div class="body">
+        <div class="shot-box green"><img src="../assets/screenshots/overview.png" alt="Overview Dashboard" /></div>
+        <div class="col card">
+          <div class="card-title green">Native UX Polish (v0.3.0)</div>
+          <ul class="pts green">
+            <li><b>4-State Tray Icon:</b> Green (Protected), Blue (Scanning), Amber (Paused/Warning), Red (Threat Active).</li>
+            <li><b>Tray Menu Actions:</b> Open Dashboard, Scan Downloads, Pause Shield (15m), Gaming/Silent Mode &amp; Quit.</li>
+            <li><b>Close-to-Tray &amp; Wake:</b> Closing hides to tray; loopback single-instance guard wakes existing window on relaunch.</li>
+            <li><b>Auto-Start on Boot:</b> HKCU Run (Win), XDG <code>.desktop</code> (Linux), LaunchAgents (macOS) + <code>--minimized</code> flag.</li>
+            <li><b>Interactive Alert Pop-Up:</b> 30s countdown modal (auto-blocks on timeout) with Block &amp; Kill, Quarantine, Allow Once &amp; Trust App.</li>
+            <li><b>Shortcuts:</b> <code>Ctrl+1</code> through <code>Ctrl+8</code> tab switching &amp; <code>Esc</code> to dismiss modals.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--green);">10 / 14</span></div>
+    </section>
+
+    <!-- SLIDE 11 -->
+    <section class="slide" data-notes="Explain that System Cleaner is safe-by-default: dry-run preview first, confirmation modal before deleting, skips in-use locked files gracefully, and never removes saved browser passwords or cookies.">
+      <div class="accent-bar"></div>
+      <div>
+        <div class="kicker">10 • Visibility &amp; Maintenance</div>
+        <h1 class="slide-title">Activity &amp; Alerts Timeline + Safe System Cleaner</h1>
+      </div>
+      <div class="body">
+        <div class="shot-box yellow"><img src="../assets/screenshots/activity.png" alt="Activity & Alerts" /></div>
+        <div class="col card">
+          <div class="card-title yellow">Activity Log &amp; Disk Cleaner</div>
+          <ul class="pts">
+            <li><b>Filterable Alert Feed:</b> Chronological timeline filtered by All, Critical, High, Medium, or Info with unread badge.</li>
+            <li><b>Real Event Sources:</b> Download Guard, Persistence Guard, Ransomware Canary, EDR Process Tree, Sniffer Detector, Network Guard.</li>
+            <li><b>Safe Dry-Run Cleaner:</b> Always previews exact file count &amp; reclaimable MB/GB before touching disk.</li>
+            <li><b>Categories Covered:</b> User Temp, Windows Temp, Crash Dumps, Chrome / Edge / Brave / Firefox caches, Windows Update cache &amp; Linux Trash.</li>
+            <li><b>Measured Cleanup:</b> Identified <b>1.34 GB</b> reclaimable junk on the test laptop while preserving all saved passwords &amp; logins.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--yellow);">11 / 14</span></div>
+    </section>
+
+    <!-- SLIDE 12 -->
+    <section class="slide" data-notes="Highlight the privacy-conscious Gemini design: key is supplied by the user (config.json or GEMINI_API_KEY env var), uses pure-Rust TLS, gracefully detects offline state, and keeps local offline telemetry checks working without internet.">
+      <div class="accent-bar accent-blue"></div>
+      <div>
+        <div class="kicker blue">11 • Configuration &amp; AI</div>
+        <h1 class="slide-title">Settings, Exclusions &amp; Conversational Gemini AI Assistant</h1>
+      </div>
+      <div class="body">
+        <div class="shot-box blue"><img src="../assets/screenshots/settings.png" alt="Settings & Gemini AI" /></div>
+        <div class="col card">
+          <div class="card-title blue">Settings &amp; Gemini Integration</div>
+          <ul class="pts blue">
+            <li><b>Autostart &amp; Silent Mode:</b> Toggle login startup (<code>--minimized</code>) and Gaming/Silent Mode to suppress non-critical toasts.</li>
+            <li><b>Pop-Up Sensitivity:</b> Choose <code>PARANOID</code>, <code>BALANCED</code>, or <code>SILENT</code>; persisted atomically in <code>config.json</code>.</li>
+            <li><b>Trusted &amp; Blocked Apps:</b> Add/remove allowlisted apps and manage OS firewall block rules from one place.</li>
+            <li><b>Pure-Rust Gemini Client:</b> Uses <code>ureq</code> + <code>rustls</code> (zero OpenSSL) calling <code>gemini-2.5-flash</code> with multi-turn history &amp; live system context.</li>
+            <li><b>No-Internet Detection:</b> Detects DNS/timeout/unreachable errors and clearly informs the user offline—local quick checks still work.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--blue);">12 / 14</span></div>
+    </section>
+
+    <!-- SLIDE 13 -->
+    <section class="slide" data-notes="Note that EICAR is tested in-memory and inside ZIP Cursor buffers specifically so host Windows Defender doesn't quarantine our own unit tests. Also highlight our strict AGENTS.md GitHub workflow.">
+      <div class="accent-bar accent-green"></div>
+      <div>
+        <div class="kicker green">12 • Quality &amp; Security</div>
+        <h1 class="slide-title">Automated Verification, Test Suite &amp; IPC Hardening</h1>
+      </div>
+      <div class="body" style="flex-direction:column;">
+        <div class="grid-2" style="flex:1;">
+          <div class="card green">
+            <div class="card-title green">32 / 32 Tests Passing (Windows x86_64)</div>
+            <ul class="pts green">
+              <li><b>aegis-core (7):</b> Streaming SHA-256, entropy, magic ID, config roundtrip, legacy JSON compatibility, autostart templates.</li>
+              <li><b>aegis-signatures (4):</b> EICAR in-memory (Defender-safe), runtime hash match, packed PE entropy, <code>MmapHashDb</code> roundtrip.</li>
+              <li><b>aegis-edr (4):</b> Office→PowerShell chain, ransomware burst velocity, canary tampering, hosts/startup diff.</li>
+              <li><b>aegis-quarantine (2), netguard (2), cleaner (1), realtime (1):</b> All core primitives verified.</li>
+            </ul>
+          </div>
+          <div class="card yellow">
+            <div class="card-title yellow">aegis-tests (11 Integration Tests)</div>
+            <ul class="pts">
+              <li><b>Detection Coverage:</b> EICAR inside ZIP, Office <code>vbaProject.bin</code> macro, MalwareBazaar feed import → mmap lookup.</li>
+              <li><b>False-Positive Guards:</b> Allowlist overrides hash match; benign high-entropy non-exec blob stays Clean.</li>
+              <li><b>Safety &amp; Crypto:</b> Zip-bomb &gt;100:1 skipped; Ed25519 signature verification; IPC constant-time token auth.</li>
+              <li><b>End-to-End Flows:</b> Alert/decision IPC roundtrip, <code>PersistenceWatcher</code> diff, canary + quarantine restore.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="card blue">
+          <div class="card-title blue">Authenticated IPC &amp; Release Engineering</div>
+          <div style="font-size:13px;color:var(--muted);line-height:1.45;">All daemon commands require a 64-hex bearer token (<code>IpcRequestEnvelope</code> + constant-time <code>verify_ipc_token</code>) over Windows Named Pipe / Unix Domain Socket. Every change shipped via <b>GitHub Issue → Feature Branch → PR → Squash &amp; Merge → Delete Branch</b> (<code>main</code>-only repo hygiene). Latest release: <b>v0.3.0</b> (SHA-256 verified).</div>
+        </div>
+      </div>
+      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--green);">13 / 14</span></div>
+    </section>
+
+    <!-- SLIDE 14 -->
+    <section class="slide" data-notes="Close with transparency: examiners appreciate honest engineering scope. Emphasize what works & is verified today vs. kernel-level roadmap items documented in CRITICAL_GAP_ANALYSIS.md, then invite questions.">
+      <div class="accent-bar"></div>
+      <div>
+        <div class="kicker">13 • Honest Audit &amp; Future Work</div>
+        <h1 class="slide-title">Limitations, Roadmap &amp; Thank You — Q&amp;A</h1>
+      </div>
+      <div class="body" style="flex-direction:column;">
+        <div class="grid-2" style="flex:1;">
+          <div class="card red">
+            <div class="card-title red">Current User-Mode Limitations</div>
+            <ul class="pts red">
+              <li><b>Pre-Execution Blocking:</b> User-mode <code>notify</code> watches after write; synchronous blocking needs Windows Minifilter/ESP, Linux <code>fanotify</code>, or macOS Endpoint Security.</li>
+              <li><b>Memory &amp; Fileless:</b> No AMSI script hook, ETW-TI, or RWX shellcode scanner yet.</li>
+              <li><b>OS Keyring &amp; Signing:</b> <code>vault.key</code> needs Windows DPAPI / Keychain; binaries need Authenticode / Apple notarization.</li>
+              <li><b>Release Targets:</b> Windows x86_64 <code>.exe</code> (v0.3.0) &amp; Linux x86_64 <code>.deb</code> (v0.2.1) live; ARM64 &amp; macOS <code>.dmg</code> pending CI billing unlock.</li>
+            </ul>
+          </div>
+          <div class="card green">
+            <div class="card-title green">Next Roadmap Phases</div>
+            <ul class="pts green">
+              <li><b>Daemon ↔ GUI IPC Split:</b> Connect desktop UI over authenticated IPC so closing to tray drops idle RAM back to ~20–28 MB.</li>
+              <li><b>Live Signed Feed Sync:</b> Scheduled HTTPS delta updates from <code>abuse.ch</code> (MalwareBazaar, URLhaus, Feodo) + default <code>yara-x</code>/LMDB.</li>
+              <li><b>Kernel / OS Firewall Hooks:</b> Windows ESP / WFP, Linux <code>fanotify</code> / <code>nftables</code>, macOS Endpoint Security &amp; <code>pf</code> rules.</li>
+              <li><b>Full 6-Target Releases:</b> Automated <code>.exe</code> / <code>.deb</code> / <code>.dmg</code> builds for both x86_64 &amp; ARM64 + signed auto-updater.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="thank-bar">
+          <div>
+            <div style="font-size:24px;font-weight:900;">Thank You!  —  Questions &amp; Live Demo</div>
+            <div class="mono" style="font-size:12px;font-weight:700;margin-top:4px;">github.com/parthasdey2304/sentry-vision  •  Latest Release: v0.3.0  •  CRITICAL_GAP_ANALYSIS.md</div>
+          </div>
+          <img src="../assets/icon.png" alt="AegisRust Icon" style="width:58px;height:58px;border:2px solid #000;" />
+        </div>
+      </div>
+      <div class="footer"><span>AegisRust v0.3.0  •  Project Exam Deck</span><span class="mono" style="color:var(--yellow);">14 / 14</span></div>
+    </section>
+
+  </div>
+
+  <div class="notes-drawer" id="notesDrawer"></div>
+
+  <div class="controls">
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="btn" id="prevBtn">← Prev</button>
+      <button class="btn primary" id="nextBtn">Next →</button>
+      <span class="mono" id="counter" style="font-size:12px;color:var(--yellow);margin-left:8px;">Slide 1 / 14</span>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn" id="notesBtn">Speaker Notes (N)</button>
+      <button class="btn" id="printBtn">Print / PDF</button>
+      <button class="btn" id="fsBtn">Fullscreen (F)</button>
+    </div>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const counter = document.getElementById('counter');
+    const progressBar = document.getElementById('progressBar');
+    const notesDrawer = document.getElementById('notesDrawer');
+    let idx = 0;
+
+    function show(n) {
+      idx = Math.max(0, Math.min(slides.length - 1, n));
+      slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+      counter.textContent = `Slide ${idx + 1} / ${slides.length}`;
+      progressBar.style.width = `${((idx + 1) / slides.length) * 100}%`;
+      notesDrawer.textContent = `SPEAKER NOTES (${idx + 1}/14): ` + (slides[idx].dataset.notes || '');
+      history.replaceState(null, '', `#${idx + 1}`);
+    }
+
+    document.getElementById('prevBtn').onclick = () => show(idx - 1);
+    document.getElementById('nextBtn').onclick = () => show(idx + 1);
+    document.getElementById('notesBtn').onclick = () => notesDrawer.classList.toggle('open');
+    document.getElementById('printBtn').onclick = () => window.print();
+    document.getElementById('fsBtn').onclick = () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    };
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') show(idx + 1);
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') show(idx - 1);
+      else if (e.key === 'Home') show(0);
+      else if (e.key === 'End') show(slides.length - 1);
+      else if (e.key.toLowerCase() === 'n') notesDrawer.classList.toggle('open');
+      else if (e.key.toLowerCase() === 'f') {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      }
+    });
+
+    const initial = parseInt(location.hash.replace('#', ''), 10);
+    show(!isNaN(initial) && initial >= 1 && initial <= slides.length ? initial - 1 : 0);
+  </script>
+</body>
+</html>

@@ -20,26 +20,66 @@ fn stroke(rect: Rect, width: f32, color: Color32) -> Stroke {
     Stroke::new((width * s(rect.width().min(rect.height()))).max(1.0), color)
 }
 
-/// 4-petal Microsoft PC Manager-style geometric AegisRust logo badge.
+/// New AegisRust faceted cyan->emerald shield with white 'A' crest logo badge.
 pub fn draw_logo_mark(painter: &egui::Painter, rect: Rect) {
-    let c = rect.center();
-    let r = rect.width().min(rect.height()) * 0.21;
-    let off = r * 1.12;
-    let tl = Color32::from_rgb(56, 189, 248);  // Cyan-blue
-    let tr = Color32::from_rgb(52, 211, 153);  // Emerald
-    let bl = Color32::from_rgb(74, 222, 128);  // Fresh green
-    let br = Color32::from_rgb(96, 165, 250);  // Sky blue
-
-    let draw_petal = |dx: f32, dy: f32, col: Color32| {
-        let pr = Rect::from_center_size(c + Vec2::new(dx, dy), Vec2::splat(r * 2.0));
-        painter.rect_filled(pr, CornerRadius::same((r * 0.65).max(3.0) as u8), col);
-    };
-    draw_petal(-off, -off, tl);
-    draw_petal(off, -off, tr);
-    draw_petal(-off, off, bl);
-    draw_petal(off, off, br);
-    // Subtle dark center diamond cutout for crisp depth
-    painter.circle_filled(c, r * 0.38, Color32::from_rgb(22, 27, 34));
+    let sc = rect.width().min(rect.height()) / 24.0;
+    // Rounded dark-navy squircle tile
+    painter.rect_filled(
+        rect,
+        CornerRadius::same((5.0 * sc).max(3.0) as u8),
+        Color32::from_rgb(16, 23, 36),
+    );
+    painter.rect_stroke(
+        rect,
+        CornerRadius::same((5.0 * sc).max(3.0) as u8),
+        Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(107, 213, 255, 130)),
+        egui::StrokeKind::Inside,
+    );
+    // Shield outer polygon
+    let outer = vec![
+        pt(rect, 12.0, 3.6),
+        pt(rect, 19.2, 6.4),
+        pt(rect, 18.6, 12.6),
+        pt(rect, 15.8, 17.5),
+        pt(rect, 12.0, 20.6),
+        pt(rect, 8.2, 17.5),
+        pt(rect, 5.4, 12.6),
+        pt(rect, 4.8, 6.4),
+    ];
+    painter.add(egui::Shape::convex_polygon(
+        outer,
+        Color32::from_rgb(56, 204, 232),
+        Stroke::NONE,
+    ));
+    // Inner recessed dark core
+    let inner = vec![
+        pt(rect, 12.0, 5.7),
+        pt(rect, 17.2, 7.8),
+        pt(rect, 16.8, 12.4),
+        pt(rect, 14.8, 16.0),
+        pt(rect, 12.0, 18.3),
+        pt(rect, 9.2, 16.0),
+        pt(rect, 7.2, 12.4),
+        pt(rect, 6.8, 7.8),
+    ];
+    painter.add(egui::Shape::convex_polygon(
+        inner,
+        Color32::from_rgb(15, 22, 34),
+        Stroke::NONE,
+    ));
+    // Crisp white 'A' chevron + sky-blue bar + emerald dot
+    let ast = stroke(rect, 1.9, Color32::WHITE);
+    painter.line_segment([pt(rect, 9.2, 15.2), pt(rect, 12.0, 8.4)], ast);
+    painter.line_segment([pt(rect, 12.0, 8.4), pt(rect, 14.8, 15.2)], ast);
+    painter.line_segment(
+        [pt(rect, 10.2, 13.0), pt(rect, 13.8, 13.0)],
+        stroke(rect, 1.6, Color32::from_rgb(107, 213, 255)),
+    );
+    painter.circle_filled(
+        pt(rect, 12.0, 16.2),
+        0.9 * sc,
+        Color32::from_rgb(52, 211, 153),
+    );
 }
 
 /// Home house icon (filled when active, clean outline when inactive).

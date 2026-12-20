@@ -11,6 +11,7 @@ members = [
     "crates/aegis-daemon",
     "crates/aegis-cli",
     "crates/aegis-desktop",
+    "crates/aegis-installer",
     "crates/aegis-tests",
 ]
 

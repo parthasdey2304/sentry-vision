@@ -1,0 +1,12 @@
+[package]
+name = "aegis-netguard"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+aegis-core.workspace = true
+netstat2.workspace = true
+sysinfo.workspace = true
+serde.workspace = true
+dirs.workspace = true

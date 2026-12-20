@@ -1,0 +1,18 @@
+[package]
+name = "aegis-realtime"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+aegis-core.workspace = true
+aegis-signatures.workspace = true
+anyhow.workspace = true
+notify.workspace = true
+notify-rust.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+dirs.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

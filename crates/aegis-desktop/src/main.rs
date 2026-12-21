@@ -108,6 +108,7 @@ enum BgMessage {
     GeminiDone(GeminiReply),
     IdsAlert(IdsEvent),
     PopupAlert(SecurityAlertEvent),
+    TrayActionMsg(TrayAction),
     WakeWindow,
 }
 
@@ -192,19 +193,51 @@ impl AegisApp {
         let _ = ensure_daemon_running();
         let (bg_tx, bg_rx) = channel::<BgMessage>();
 
-        // Single-instance wake listener so launching aegisrust twice focuses this window.
+        // Single-instance wake listener: forces the Win32 window visible & focused directly from
+        // this background thread so it works even when eframe's update() is paused while hidden.
         let wake_tx = bg_tx.clone();
+        let wake_ctx = cc.egui_ctx.clone();
         if let Ok(listener) = TcpListener::bind(SINGLE_INSTANCE_ADDR) {
             thread::spawn(move || {
                 for stream in listener.incoming().flatten() {
                     let mut s = stream;
+                    let _ = s.set_read_timeout(Some(Duration::from_millis(250)));
                     let mut buf = [0u8; 16];
                     if s.read(&mut buf).is_ok() {
+                        force_show_app_window(&wake_ctx);
                         let _ = wake_tx.send(BgMessage::WakeWindow);
                     }
                 }
             });
         }
+
+        // Dedicated background tray event pump (left-click, double-click & menu items).
+        // Runs independently of eframe::App::update() so closing to tray can never freeze the tray.
+        let tray_tx = bg_tx.clone();
+        let tray_ctx = cc.egui_ctx.clone();
+        thread::spawn(move || {
+            loop {
+                thread::sleep(Duration::from_millis(80));
+                if let Some(action) = tray::poll_global_action() {
+                    match action {
+                        TrayAction::OpenDashboard | TrayAction::ScanDownloads => {
+                            force_show_app_window(&tray_ctx);
+                            let _ = tray_tx.send(BgMessage::TrayActionMsg(action));
+                        }
+                        TrayAction::TogglePause15m | TrayAction::ToggleSilentMode => {
+                            let _ = tray_tx.send(BgMessage::TrayActionMsg(action));
+                            tray_ctx.request_repaint();
+                        }
+                        TrayAction::Quit => {
+                            let _ = tray_tx.send(BgMessage::TrayActionMsg(TrayAction::Quit));
+                            force_show_app_window(&tray_ctx);
+                            thread::sleep(Duration::from_millis(600));
+                            std::process::exit(0);
+                        }
+                    }
+                }
+            }
+        });
 
         let ids_events = Arc::new(Mutex::new(vec![IdsEvent {
             at: Local::now(),
@@ -375,6 +408,7 @@ impl AegisApp {
 
         // Background active process LOLBin / ransomware command-line blocker (cached sysinfo, 3s poll).
         let guard_tx = bg_tx.clone();
+        let guard_ctx = cc.egui_ctx.clone();
         let guard_trusted = Arc::new(Mutex::new(config.trusted_apps.clone()));
         let guard_trusted_bg = Arc::clone(&guard_trusted);
         let guard_active = Arc::clone(&realtime_flag);
@@ -397,6 +431,7 @@ impl AegisApp {
                         message: format!("{} — {}", ev.action_attempted, ev.summary),
                     }));
                     let _ = guard_tx.send(BgMessage::PopupAlert(ev));
+                    force_show_app_window(&guard_ctx);
                 }
             }
         });
@@ -408,10 +443,7 @@ impl AegisApp {
             .unwrap_or_else(|| std::env::temp_dir().display().to_string());
 
         let tray = SystemTray::new();
-        if start_minimized && tray.is_some() {
-            cc.egui_ctx
-                .send_viewport_cmd(egui::ViewportCommand::Visible(false));
-        }
+        let _ = start_minimized;
 
         let (initial_tab, initial_sub) = match start_tab {
             Some((t, sub)) => (t, sub.unwrap_or(ProtectionSubTab::Shields)),
@@ -690,53 +722,49 @@ impl AegisApp {
         }
     }
 
-    fn poll_background(&mut self, ctx: &egui::Context) {
-        if let Some(tray) = &self.tray {
-            if let Some(action) = tray.poll_action() {
-                match action {
-                    TrayAction::OpenDashboard => {
-                        ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
-                        ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
-                    }
-                    TrayAction::ScanDownloads => {
-                        ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
-                        self.tab = Tab::Protection;
-                        self.protection_sub = ProtectionSubTab::Scanner;
-                        if let Some(dl) = self.paths.downloads_dir.clone() {
-                            self.start_scan(dl);
-                        }
-                    }
-                    TrayAction::TogglePause15m => {
-                        if self.paused_until.is_some() {
-                            self.paused_until = None;
-                            self.notify("Real-time shield resumed.", GREEN);
-                        } else {
-                            self.paused_until =
-                                Some(Instant::now() + Duration::from_secs(15 * 60));
-                            self.notify("Real-time shield paused for 15 minutes.", AMBER);
-                        }
-                        self.persist_config();
-                    }
-                    TrayAction::ToggleSilentMode => {
-                        self.config.gaming_silent_mode = !self.config.gaming_silent_mode;
-                        self.persist_config();
-                        self.notify(
-                            if self.config.gaming_silent_mode {
-                                "Gaming / Silent Mode ON."
-                            } else {
-                                "Gaming / Silent Mode OFF."
-                            },
-                            ACCENT,
-                        );
-                    }
-                    TrayAction::Quit => {
-                        self.allow_exit = true;
-                        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-                    }
+    fn handle_tray_action(&mut self, ctx: &egui::Context, action: TrayAction) {
+        match action {
+            TrayAction::OpenDashboard => {
+                force_show_app_window(ctx);
+            }
+            TrayAction::ScanDownloads => {
+                force_show_app_window(ctx);
+                self.tab = Tab::Protection;
+                self.protection_sub = ProtectionSubTab::Scanner;
+                if let Some(dl) = self.paths.downloads_dir.clone() {
+                    self.start_scan(dl);
                 }
             }
+            TrayAction::TogglePause15m => {
+                if self.paused_until.is_some() {
+                    self.paused_until = None;
+                    self.notify("Real-time shield resumed.", GREEN);
+                } else {
+                    self.paused_until = Some(Instant::now() + Duration::from_secs(15 * 60));
+                    self.notify("Real-time shield paused for 15 minutes.", AMBER);
+                }
+                self.persist_config();
+            }
+            TrayAction::ToggleSilentMode => {
+                self.config.gaming_silent_mode = !self.config.gaming_silent_mode;
+                self.persist_config();
+                self.notify(
+                    if self.config.gaming_silent_mode {
+                        "Gaming / Silent Mode ON."
+                    } else {
+                        "Gaming / Silent Mode OFF."
+                    },
+                    ACCENT,
+                );
+            }
+            TrayAction::Quit => {
+                self.allow_exit = true;
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
         }
+    }
 
+    fn poll_background(&mut self, ctx: &egui::Context) {
         if let Some(until) = self.paused_until {
             if Instant::now() >= until {
                 self.paused_until = None;
@@ -910,9 +938,9 @@ impl AegisApp {
                         });
                     }
                 }
+                BgMessage::TrayActionMsg(action) => self.handle_tray_action(ctx, action),
                 BgMessage::WakeWindow => {
-                    ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
-                    ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+                    force_show_app_window(ctx);
                 }
             }
         }
@@ -3542,11 +3570,76 @@ fn parse_cli_flags() -> (bool, Option<(Tab, Option<ProtectionSubTab>)>) {
 }
 
 fn notify_existing_instance() -> bool {
-    if let Ok(mut stream) = TcpStream::connect(SINGLE_INSTANCE_ADDR) {
+    let addr: std::net::SocketAddr = SINGLE_INSTANCE_ADDR.parse().expect("valid loopback addr");
+    if let Ok(mut stream) = TcpStream::connect_timeout(&addr, Duration::from_millis(400)) {
+        let _ = stream.set_write_timeout(Some(Duration::from_millis(300)));
         let _ = stream.write_all(b"WAKE");
+        let _ = stream.flush();
         return true;
     }
     false
+}
+
+/// Immediately restores and focuses the real `"AegisRust PC Manager"` window at the OS level
+/// AND requests an egui repaint. Works reliably even while the window is hidden (`SW_HIDE`)
+/// and Windows has paused `WM_PAINT` / `eframe::App::update()`.
+fn force_show_app_window(ctx: &egui::Context) {
+    #[cfg(target_os = "windows")]
+    win32_show_own_main_window();
+
+    ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+    ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+    ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+    ctx.request_repaint();
+}
+
+#[cfg(target_os = "windows")]
+fn win32_show_own_main_window() {
+    use core::ffi::c_void;
+    type Hwnd = *mut c_void;
+    type Bool = i32;
+    type Lparam = isize;
+    type EnumProc = extern "system" fn(Hwnd, Lparam) -> Bool;
+
+    #[link(name = "user32")]
+    extern "system" {
+        fn EnumWindows(cb: EnumProc, lparam: Lparam) -> Bool;
+        fn GetWindowThreadProcessId(hwnd: Hwnd, pid: *mut u32) -> u32;
+        fn GetWindowTextW(hwnd: Hwnd, buf: *mut u16, max_count: i32) -> i32;
+        fn ShowWindow(hwnd: Hwnd, cmd_show: i32) -> Bool;
+        fn SetForegroundWindow(hwnd: Hwnd) -> Bool;
+        fn BringWindowToTop(hwnd: Hwnd) -> Bool;
+    }
+
+    extern "system" fn enum_cb(hwnd: Hwnd, lparam: Lparam) -> Bool {
+        let target_pid = lparam as u32;
+        let mut pid = 0u32;
+        unsafe {
+            GetWindowThreadProcessId(hwnd, &mut pid);
+            if pid == target_pid {
+                let mut buf = [0u16; 128];
+                let len = GetWindowTextW(hwnd, buf.as_mut_ptr(), buf.len() as i32);
+                if len > 0 {
+                    let title = String::from_utf16_lossy(&buf[..len as usize]);
+                    if title.starts_with("AegisRust PC Manager") {
+                        const SW_SHOW: i32 = 5;
+                        const SW_RESTORE: i32 = 9;
+                        ShowWindow(hwnd, SW_SHOW);
+                        ShowWindow(hwnd, SW_RESTORE);
+                        BringWindowToTop(hwnd);
+                        SetForegroundWindow(hwnd);
+                        return 0;
+                    }
+                }
+            }
+        }
+        1
+    }
+
+    let my_pid = std::process::id() as Lparam;
+    unsafe {
+        EnumWindows(enum_cb, my_pid);
+    }
 }
 
 fn load_app_icon() -> egui::IconData {
@@ -3567,6 +3660,7 @@ fn main() -> eframe::Result<()> {
         viewport: egui::ViewportBuilder::default()
             .with_title("AegisRust PC Manager")
             .with_icon(load_app_icon())
+            .with_visible(!minimized)
             .with_inner_size([520.0, 760.0])
             .with_min_inner_size([460.0, 640.0]),
         ..Default::default()

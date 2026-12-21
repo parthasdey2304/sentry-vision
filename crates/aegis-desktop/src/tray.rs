@@ -19,14 +19,13 @@ pub enum TrayAction {
 mod inner {
     use super::{TrayAction, TrayStatus};
     use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
-    use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
+    use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 
     const BASE_ICON_RGBA: &[u8] = include_bytes!("../../../assets/icon_64.rgba");
 
     fn make_badge_icon(status: TrayStatus) -> Icon {
         let size = 64usize;
         let mut rgba = BASE_ICON_RGBA.to_vec();
-        // Add a crisp circular status dot in the bottom-right corner for Warning/Threat/Scanning.
         let dot = match status {
             TrayStatus::Protected => None,
             TrayStatus::Scanning => Some((107u8, 213u8, 255u8)),
@@ -56,6 +55,35 @@ mod inner {
             }
         }
         Icon::from_rgba(rgba, size as u32, size as u32).expect("valid tray RGBA")
+    }
+
+    /// Thread-safe global poll for both tray menu items and left-click/double-click on the icon.
+    pub fn poll_global_action() -> Option<TrayAction> {
+        if let Ok(event) = MenuEvent::receiver().try_recv() {
+            return match event.id.0.as_str() {
+                "open" => Some(TrayAction::OpenDashboard),
+                "scan_dl" => Some(TrayAction::ScanDownloads),
+                "pause_15" => Some(TrayAction::TogglePause15m),
+                "silent" => Some(TrayAction::ToggleSilentMode),
+                "quit" => Some(TrayAction::Quit),
+                _ => None,
+            };
+        }
+        if let Ok(event) = TrayIconEvent::receiver().try_recv() {
+            match event {
+                TrayIconEvent::Click {
+                    button: MouseButton::Left,
+                    button_state: MouseButtonState::Up,
+                    ..
+                }
+                | TrayIconEvent::DoubleClick {
+                    button: MouseButton::Left,
+                    ..
+                } => return Some(TrayAction::OpenDashboard),
+                _ => {}
+            }
+        }
+        None
     }
 
     pub struct SystemTray {
@@ -101,36 +129,22 @@ mod inner {
             };
             let _ = self.tray.set_tooltip(Some(tip));
         }
-
-        pub fn poll_action(&self) -> Option<TrayAction> {
-            if let Ok(event) = MenuEvent::receiver().try_recv() {
-                return match event.id.0.as_str() {
-                    "open" => Some(TrayAction::OpenDashboard),
-                    "scan_dl" => Some(TrayAction::ScanDownloads),
-                    "pause_15" => Some(TrayAction::TogglePause15m),
-                    "silent" => Some(TrayAction::ToggleSilentMode),
-                    "quit" => Some(TrayAction::Quit),
-                    _ => None,
-                };
-            }
-            None
-        }
     }
 }
 
 #[cfg(not(any(target_os = "windows", feature = "tray")))]
 mod inner {
     use super::{TrayAction, TrayStatus};
+    pub fn poll_global_action() -> Option<TrayAction> {
+        None
+    }
     pub struct SystemTray;
     impl SystemTray {
         pub fn new() -> Option<Self> {
             None
         }
         pub fn set_status(&mut self, _status: TrayStatus) {}
-        pub fn poll_action(&self) -> Option<TrayAction> {
-            None
-        }
     }
 }
 
-pub use inner::SystemTray;
+pub use inner::{poll_global_action, SystemTray};
